@@ -19,15 +19,15 @@ overlay.onclick = () => toggleMenu(false);
 const infoMap = {
   creator: {
     title: 'Criador: Artur Jambapomba',
-    html: '<p><strong>Artur Jambapomba</strong> criou o Artur IA Studio para gerar cenas 3D, ritmo e áudio a partir do texto.</p>'
+    html: '<p><strong>Artur Jambapomba</strong> criou o Artur IA Studio para entregar vídeos limpos em HD, ritmo, voz e sessão renovada ao carregar cada vídeo.</p>'
   },
-  three: {
-    title: 'Motor 3D Real (scenes3d.js)',
-    html: '<p>O ficheiro <strong>scenes3d.js</strong> separa a cena tridimensional em Three.js com luzes, profundidade e objetos 3D que mudam conforme o tema.</p>'
+  hd: {
+    title: 'Vídeo Limpo em HD',
+    html: '<p>O vídeo escolhido da galeria é reproduzido diretamente no leitor HD com contraste e saturação equilibrados, sem ficar fusco ou esticado.</p>'
   },
   voice: {
     title: 'Voz & Som do Texto',
-    html: '<p>Tenta reproduzir a fala nativa do dispositivo (<code>speechSynthesis</code>) e, se o aparelho não tiver voz TTS disponível, gera um pulso de narração audível sincronizado na Web Audio API.</p>'
+    html: '<p>Fala o texto que você digitar com a voz do dispositivo e permite controlar o volume da voz e do fundo musical separadamente.</p>'
   }
 };
 
@@ -42,23 +42,78 @@ function closeInfo() {
   document.getElementById('infoModal').classList.remove('active');
 }
 
-const hv = document.getElementById('hv');
+const liveVideo = document.getElementById('liveVideo');
 const ha = document.getElementById('ha');
+const textInput = document.getElementById('textInput');
+
+let currentVideoUrl = null;
+let currentAudioUrl = null;
+
+function showLiveVideoMode(active) {
+  const threeCanvas = (window.Artur3DEngine && window.Artur3DEngine.getCanvas()) ? window.Artur3DEngine.getCanvas() : null;
+  if (active) {
+    liveVideo.style.display = 'block';
+    fallbackCanvas.style.display = 'none';
+    if (threeCanvas) threeCanvas.style.display = 'none';
+  } else {
+    liveVideo.style.display = 'none';
+    if (has3D && window.Artur3DEngine.isReady()) {
+      if (threeCanvas) threeCanvas.style.display = 'block';
+      fallbackCanvas.style.display = 'none';
+    } else {
+      fallbackCanvas.style.display = 'block';
+    }
+  }
+}
+
+function startFreshProjectWithVideo(file) {
+  stopNow(true);
+
+  if (currentVideoUrl) {
+    URL.revokeObjectURL(currentVideoUrl);
+    currentVideoUrl = null;
+  }
+
+  currentVideoUrl = URL.createObjectURL(file);
+  liveVideo.src = currentVideoUrl;
+  liveVideo.muted = false;
+  liveVideo.load();
+
+  if (window.Artur3DEngine && window.Artur3DEngine.resetScene) {
+    window.Artur3DEngine.resetScene();
+  }
+
+  // Limpa o campo de texto como numa sessão nova para escrever o que quiser
+  textInput.value = '';
+  textInput.placeholder = `Novo projeto com "${file.name}" — escreva aqui o que quiser...`;
+  textInput.focus();
+
+  document.getElementById('vLbl').innerText = `🎬 ${file.name}`;
+  document.getElementById('timeLabel').innerText = '00:00 / 00:00';
+  document.getElementById('modeTag').innerText = '🎬 Vídeo HD Limpo';
+  document.getElementById('statusBar').innerText = `Novo projeto iniciado com "${file.name}". Escreva o que quiser e clique em Criar Vídeo HD.`;
+
+  showLiveVideoMode(true);
+}
 
 document.getElementById('vidPick').onchange = (e) => {
   const file = e.target.files[0];
   if (!file) return;
-  document.getElementById('vLbl').innerText = `🎬 ${file.name}`;
-  hv.src = URL.createObjectURL(file);
-  hv.load();
+  startFreshProjectWithVideo(file);
 };
 
 document.getElementById('audPick').onchange = (e) => {
   const file = e.target.files[0];
   if (!file) return;
-  document.getElementById('aLbl').innerText = `🎵 ${file.name}`;
-  ha.src = URL.createObjectURL(file);
+  if (currentAudioUrl) {
+    URL.revokeObjectURL(currentAudioUrl);
+    currentAudioUrl = null;
+  }
+  currentAudioUrl = URL.createObjectURL(file);
+  ha.src = currentAudioUrl;
   ha.load();
+  document.getElementById('aLbl').innerText = `🎵 ${file.name}`;
+  document.getElementById('statusBar').innerText = `Áudio "${file.name}" carregado.`;
 };
 
 const bpmRange = document.getElementById('bpmRange');
@@ -78,8 +133,8 @@ let fallbackVoiceInterval = null;
 
 let mode = 'video';
 let style = 'melodic';
-let themeName = 'COSMOS 3D';
-let scenes = ['O universo expande-se em três dimensões enquanto o som ganha ritmo.'];
+let themeName = 'HD LIMPO';
+let scenes = [];
 let sceneWorlds = [];
 let dur = 25;
 let elapsed = 0;
@@ -112,7 +167,7 @@ function getMusicGainValue() {
 }
 
 function getVoiceGainValue() {
-  return ((parseInt(voiceVolRange.value, 10) || 0) / 100) * 0.25;
+  return ((parseInt(voiceVolRange.value, 10) || 0) / 100) * 0.22;
 }
 
 function syncBadgeText() {
@@ -123,7 +178,7 @@ bpmRange.oninput = () => {
   bpmValue.innerText = `${bpmRange.value} BPM`;
   syncBadgeText();
   if (playing && !ha.src) {
-    startMelody(document.getElementById('textInput').value.trim() || 'Artur');
+    startMelody(textInput.value.trim() || 'Artur');
   }
 };
 
@@ -266,23 +321,23 @@ function stopMelody() {
 
 function startFallbackSpeechPulse(text) {
   stopFallbackSpeechPulse();
-  if (!document.getElementById('voiceEnabled').checked || !audioCtx) return;
+  if (!document.getElementById('voiceEnabled').checked || !audioCtx || !text) return;
 
-  const words = (text || '').trim().split(/\s+/).filter(Boolean);
+  const words = text.trim().split(/\s+/).filter(Boolean);
   let idx = 0;
   isSpeakingNow = true;
 
   fallbackVoiceInterval = setInterval(() => {
-    if (!playing || idx >= Math.max(4, words.length)) {
+    if (!playing || idx >= Math.max(3, words.length)) {
       stopFallbackSpeechPulse();
       return;
     }
     const word = words[idx % words.length] || 'som';
-    const pitch = 150 + (word.charCodeAt(0) % 90);
+    const pitch = 155 + (word.charCodeAt(0) % 85);
     const vGain = getVoiceGainValue();
     if (vGain > 0.005) {
-      tone(pitch, 0.14, 'sine', vGain, audioCtx.destination);
-      if (recDest) tone(pitch, 0.14, 'sine', vGain, recDest);
+      tone(pitch, 0.13, 'sine', vGain, audioCtx.destination);
+      if (recDest) tone(pitch, 0.13, 'sine', vGain, recDest);
     }
     idx++;
   }, 240);
@@ -296,15 +351,14 @@ function stopFallbackSpeechPulse() {
   isSpeakingNow = false;
 }
 
-function speakTextNow(text, useFallbackIfSilent = true) {
-  if (!document.getElementById('voiceEnabled').checked) {
+function speakTextNow(text) {
+  if (!text || !document.getElementById('voiceEnabled').checked) {
     stopFallbackSpeechPulse();
     return;
   }
 
   if (!('speechSynthesis' in window)) {
-    document.getElementById('statusBar').innerText = 'Sem TTS nativo: a usar pulso de narração audível.';
-    if (useFallbackIfSilent) startFallbackSpeechPulse(text);
+    startFallbackSpeechPulse(text);
     return;
   }
 
@@ -324,16 +378,12 @@ function speakTextNow(text, useFallbackIfSilent = true) {
   utter.onstart = () => {
     started = true;
     isSpeakingNow = true;
-    document.getElementById('statusBar').innerText = '🗣️ A narrar texto com voz do dispositivo...';
   };
   utter.onend = () => {
     isSpeakingNow = false;
   };
   utter.onerror = () => {
-    if (!started && useFallbackIfSilent) {
-      document.getElementById('statusBar').innerText = 'TTS sem voz ativa no aparelho: pulso audível ativado.';
-      startFallbackSpeechPulse(text);
-    }
+    if (!started) startFallbackSpeechPulse(text);
   };
 
   try {
@@ -342,38 +392,40 @@ function speakTextNow(text, useFallbackIfSilent = true) {
     if (window.speechSynthesis.paused) window.speechSynthesis.resume();
 
     setTimeout(() => {
-      if (playing && !started && useFallbackIfSilent) {
-        document.getElementById('statusBar').innerText = 'Sem resposta da voz do sistema: pulso audível ativado.';
-        startFallbackSpeechPulse(text);
-      }
+      if (playing && !started) startFallbackSpeechPulse(text);
     }, 650);
   } catch (_) {
-    if (useFallbackIfSilent) startFallbackSpeechPulse(text);
+    startFallbackSpeechPulse(text);
   }
 }
 
 document.getElementById('testVoiceBtn').onclick = () => {
   setupAudio();
-  const sample = document.getElementById('textInput').value.trim() || 'Teste de voz do Artur IA Studio.';
-  speakTextNow(sample, true);
+  const sample = textInput.value.trim() || 'Teste de voz do Artur IA Studio.';
+  speakTextNow(sample);
+  document.getElementById('statusBar').innerText = 'Teste de voz disparado.';
 };
 
 function splitLongTextIntoScenes(rawText) {
   const clean = rawText.replace(/\s+/g, ' ').trim();
-  if (!clean) return ['O universo expande-se em três dimensões enquanto o som ganha ritmo.'];
+  if (!clean) return ['Vídeo HD em reprodução.'];
   const parts = clean.split(/(?<=[.!?…\n])\s+/).map((s) => s.trim()).filter(Boolean);
   return parts.length ? parts : [clean];
 }
 
 function calculateAutoDuration(text, sceneCount) {
+  if (currentVideoUrl && liveVideo.duration && isFinite(liveVideo.duration) && liveVideo.duration > 1) {
+    return Math.min(180, Math.round(liveVideo.duration));
+  }
   const words = text.trim().split(/\s+/).filter(Boolean).length;
   return Math.max(15, Math.min(180, Math.round(words * 0.6 + sceneCount * 2)));
 }
 
 function draw(sec) {
+  const hasUploadedVideo = Boolean(currentVideoUrl);
   const sceneSpan = Math.max(2.5, dur / Math.max(1, scenes.length));
-  const sceneIdx = Math.floor(sec / sceneSpan) % Math.max(1, scenes.length);
-  const w = sceneWorlds[sceneIdx] || (window.Artur3DEngine ? window.Artur3DEngine.presets.celebration : { key: 'celebration', label: 'RITMO 3D' });
+  const sceneIdx = scenes.length ? (Math.floor(sec / sceneSpan) % scenes.length) : 0;
+  const w = sceneWorlds[sceneIdx] || (window.Artur3DEngine ? window.Artur3DEngine.presets.celebration : { key: 'celebration', label: 'HD LIMPO' });
 
   let energy = 0;
   if (analyser && playing) {
@@ -381,14 +433,20 @@ function draw(sec) {
     energy = (freqData[1] || 0) / 255;
   }
 
-  if (has3D && window.Artur3DEngine.isReady()) {
-    window.Artur3DEngine.render(sec, w.key, energy);
+  if (hasUploadedVideo) {
+    showLiveVideoMode(true);
+    document.getElementById('modeTag').innerText = '🎬 Vídeo HD Limpo';
   } else {
-    fallbackCtx.fillStyle = '#070b16';
-    fallbackCtx.fillRect(0, 0, fallbackCanvas.width, fallbackCanvas.height);
+    showLiveVideoMode(false);
+    if (has3D && window.Artur3DEngine.isReady()) {
+      window.Artur3DEngine.render(sec, w.key, energy);
+    } else {
+      fallbackCtx.fillStyle = '#050816';
+      fallbackCtx.fillRect(0, 0, fallbackCanvas.width, fallbackCanvas.height);
+    }
+    document.getElementById('modeTag').innerText = mode === 'music' ? `🎵 ${w.label}` : `🧊 ${w.label}`;
   }
 
-  document.getElementById('modeTag').innerText = mode === 'music' ? `🎵 ${w.label}` : `🧊 ${w.label}`;
   const fmt = (t) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
   document.getElementById('timeLabel').innerText = `${fmt(Math.min(sec, dur))} / ${fmt(dur)}`;
 }
@@ -407,21 +465,20 @@ function tick(ts) {
 }
 
 function autoCreate(selectedMode) {
-  const raw = document.getElementById('textInput').value.trim()
-    || 'O universo expande-se em três dimensões enquanto o som ganha ritmo.';
+  const raw = textInput.value.trim();
   const selectedStyle = document.getElementById('styleSelect').value;
   const selectedDur = document.getElementById('durationSelect').value;
 
   mode = selectedMode;
-  scenes = splitLongTextIntoScenes(raw);
-  sceneWorlds = scenes.map((s) => (window.Artur3DEngine ? window.Artur3DEngine.analyzeChunk(s) : { key: 'celebration', label: 'RITMO 3D', style: 'afro' }));
+  scenes = splitLongTextIntoScenes(raw || 'Vídeo HD em reprodução.');
+  sceneWorlds = scenes.map((s) => (window.Artur3DEngine ? window.Artur3DEngine.analyzeChunk(s) : { key: 'celebration', label: 'HD LIMPO', style: 'afro' }));
 
-  const firstWorld = sceneWorlds[0] || { key: 'celebration', label: 'RITMO 3D', style: 'afro' };
+  const firstWorld = sceneWorlds[0] || { key: 'celebration', label: 'HD LIMPO', style: 'afro' };
   themeName = firstWorld.label;
   style = selectedStyle === 'auto' ? firstWorld.style : selectedStyle;
 
   dur = selectedDur === 'auto'
-    ? calculateAutoDuration(raw, scenes.length)
+    ? calculateAutoDuration(raw || 'Vídeo HD', scenes.length)
     : (parseInt(selectedDur, 10) || 30);
 
   const cfg = styleConfigs[style] || styleConfigs.melodic;
@@ -430,7 +487,7 @@ function autoCreate(selectedMode) {
     bpmValue.innerText = `${cfg.defaultBpm} BPM`;
   }
   syncBadgeText();
-  document.getElementById('monitorTitle').innerText = mode === 'music' ? 'Monitor de Música 3D' : 'Monitor 3D Real';
+  document.getElementById('monitorTitle').innerText = mode === 'music' ? 'Monitor de Música HD' : 'Monitor HD Limpo';
 
   setupAudio();
   stopNow(false);
@@ -438,24 +495,32 @@ function autoCreate(selectedMode) {
   lastTime = null;
   playing = true;
 
-  if (hv.src) hv.play().catch(() => {});
-  startMelody(raw);
-  speakTextNow(raw, true);
+  if (currentVideoUrl) {
+    liveVideo.currentTime = 0;
+    liveVideo.play().catch(() => {});
+  }
+  startMelody(raw || 'Artur');
+  if (raw) speakTextNow(raw);
   draw(0);
   raf = requestAnimationFrame(tick);
+
+  document.getElementById('statusBar').innerText = `Vídeo HD limpo iniciado (${dur}s).`;
 }
 
 function stopNow(reset) {
   playing = false;
   stopFallbackSpeechPulse();
   stopMelody();
-  hv.pause();
+  liveVideo.pause();
   if ('speechSynthesis' in window) {
     try { window.speechSynthesis.cancel(); } catch (_) {}
   }
   if (raf) cancelAnimationFrame(raf);
   if (reset) {
     elapsed = 0;
+    if (currentVideoUrl) {
+      liveVideo.currentTime = 0;
+    }
     draw(0);
   }
 }
@@ -470,10 +535,10 @@ document.getElementById('pauseBtn').onclick = () => {
     setupAudio();
     playing = true;
     lastTime = null;
-    if (hv.src) hv.play().catch(() => {});
-    const txt = document.getElementById('textInput').value.trim() || 'Artur';
-    startMelody(txt);
-    speakTextNow(txt, true);
+    if (currentVideoUrl) liveVideo.play().catch(() => {});
+    const txt = textInput.value.trim();
+    startMelody(txt || 'Artur');
+    if (txt) speakTextNow(txt);
     raf = requestAnimationFrame(tick);
   }
 };
@@ -490,7 +555,10 @@ document.getElementById('exportBtn').onclick = () => {
   }
   autoCreate(mode);
   chunks = [];
-  const sourceCanvas = (has3D && window.Artur3DEngine.getCanvas()) ? window.Artur3DEngine.getCanvas() : fallbackCanvas;
+  const sourceCanvas = (has3D && window.Artur3DEngine.getCanvas())
+    ? window.Artur3DEngine.getCanvas()
+    : fallbackCanvas;
+
   const tracks = [
     ...sourceCanvas.captureStream(30).getVideoTracks(),
     ...(recDest ? recDest.stream.getAudioTracks() : [])
@@ -502,12 +570,12 @@ document.getElementById('exportBtn').onclick = () => {
   recorder.onstop = () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(chunks, { type: 'video/webm' }));
-    a.download = `Artur_IA_3D_${mode}_${Date.now()}.webm`;
+    a.download = `Artur_IA_${mode}_${Date.now()}.webm`;
     a.click();
     stopNow(true);
   };
   recorder.start(1000);
-  document.getElementById('statusBar').innerText = 'A gravar vídeo 3D...';
+  document.getElementById('statusBar').innerText = 'A gravar vídeo...';
 };
 
 draw(0);
