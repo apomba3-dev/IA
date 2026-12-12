@@ -1,191 +1,513 @@
-// Motor 3D Real baseado em Three.js para o Artur IA Studio
-window.Artur3DEngine = (function () {
-  let scene = null;
-  let camera = null;
-  let renderer = null;
-  let group = null;
-  let activeKey = '';
-  let ready = false;
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
 
-  const presets = {
-    cosmos: { key: 'cosmos', label: 'COSMOS 3D', style: 'electronic', bg: '#040614' },
-    ocean: { key: 'ocean', label: 'OCEANO 3D', style: 'chill', bg: '#06283d' },
-    city: { key: 'city', label: 'CIDADE 3D', style: 'electronic', bg: '#090d1e' },
-    nature: { key: 'nature', label: 'NATUREZA 3D', style: 'chill', bg: '#072419' },
-    celebration: { key: 'celebration', label: 'RITMO 3D', style: 'afro', bg: '#140929' }
+const drawer = document.getElementById('drawer');
+const overlay = document.getElementById('drawerOverlay');
+
+const toggleMenu = (open) => {
+  drawer.classList.toggle('open', open);
+  overlay.classList.toggle('active', open);
+};
+
+document.getElementById('openMenuBtn').onclick = () => toggleMenu(true);
+document.getElementById('closeMenuBtn').onclick = () => toggleMenu(false);
+overlay.onclick = () => toggleMenu(false);
+
+const infoMap = {
+  creator: {
+    title: 'Criador: Artur Jambapomba',
+    html: '<p><strong>Artur Jambapomba</strong> criou o Artur IA Studio para gerar cenas 3D, ritmo e áudio a partir do texto.</p>'
+  },
+  three: {
+    title: 'Motor 3D Real (scenes3d.js)',
+    html: '<p>O ficheiro <strong>scenes3d.js</strong> separa a cena tridimensional em Three.js com luzes, profundidade e objetos 3D que mudam conforme o tema.</p>'
+  },
+  voice: {
+    title: 'Voz & Som do Texto',
+    html: '<p>Tenta reproduzir a fala nativa do dispositivo (<code>speechSynthesis</code>) e, se o aparelho não tiver voz TTS disponível, gera um pulso de narração audível sincronizado na Web Audio API.</p>'
+  }
+};
+
+function openInfo(key) {
+  toggleMenu(false);
+  document.getElementById('modalTitle').innerText = infoMap[key].title;
+  document.getElementById('modalBody').innerHTML = infoMap[key].html;
+  document.getElementById('infoModal').classList.add('active');
+}
+
+function closeInfo() {
+  document.getElementById('infoModal').classList.remove('active');
+}
+
+const hv = document.getElementById('hv');
+const ha = document.getElementById('ha');
+
+document.getElementById('vidPick').onchange = (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  document.getElementById('vLbl').innerText = `🎬 ${file.name}`;
+  hv.src = URL.createObjectURL(file);
+  hv.load();
+};
+
+document.getElementById('audPick').onchange = (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  document.getElementById('aLbl').innerText = `🎵 ${file.name}`;
+  ha.src = URL.createObjectURL(file);
+  ha.load();
+};
+
+const bpmRange = document.getElementById('bpmRange');
+const bpmValue = document.getElementById('bpmValue');
+const musicVolRange = document.getElementById('musicVolRange');
+const musicVolValue = document.getElementById('musicVolValue');
+const voiceVolRange = document.getElementById('voiceVolRange');
+const voiceVolValue = document.getElementById('voiceVolValue');
+
+let audioCtx;
+let masterGain;
+let analyser;
+let freqData;
+let recDest;
+let seqInterval = null;
+let fallbackVoiceInterval = null;
+
+let mode = 'video';
+let style = 'melodic';
+let themeName = 'COSMOS 3D';
+let scenes = ['O universo expande-se em três dimensões enquanto o som ganha ritmo.'];
+let sceneWorlds = [];
+let dur = 25;
+let elapsed = 0;
+let playing = false;
+let isSpeakingNow = false;
+let lastTime = null;
+let raf = null;
+
+const previewWrapper = document.getElementById('threeContainer');
+const fallbackCanvas = document.getElementById('canvas');
+const fallbackCtx = fallbackCanvas.getContext('2d');
+
+const has3D = window.Artur3DEngine && window.Artur3DEngine.init(previewWrapper, fallbackCanvas);
+
+window.addEventListener('resize', () => {
+  if (has3D) window.Artur3DEngine.resize(previewWrapper);
+});
+
+const styleConfigs = {
+  melodic: { label: 'MELÓDICO', defaultBpm: 105, wave: 'triangle', notes: [261.63, 293.66, 329.63, 392.00, 440.00, 523.25], kickSteps: [0, 4], snareSteps: [2, 6], hatSteps: [1, 3, 5, 7] },
+  afro: { label: 'AFRO-RITMO', defaultBpm: 122, wave: 'triangle', notes: [220.00, 261.63, 293.66, 329.63, 392.00, 440.00], kickSteps: [0, 3, 4], snareSteps: [2, 6], hatSteps: [0, 1, 2, 3, 4, 5, 6, 7] },
+  upbeat: { label: 'ANIMADO', defaultBpm: 128, wave: 'sawtooth', notes: [261.63, 329.63, 392.00, 493.88, 523.25, 659.25], kickSteps: [0, 2, 4, 6], snareSteps: [2, 6], hatSteps: [1, 3, 5, 7] },
+  electronic: { label: 'ELETRÓNICO', defaultBpm: 132, wave: 'sawtooth', notes: [246.94, 293.66, 369.99, 440.00, 493.88, 587.33], kickSteps: [0, 2, 4, 6], snareSteps: [4], hatSteps: [0, 1, 2, 3, 4, 5, 6, 7] },
+  chill: { label: 'CALMO', defaultBpm: 82, wave: 'sine', notes: [220.00, 261.63, 293.66, 329.63, 392.00, 440.00], kickSteps: [0], snareSteps: [4], hatSteps: [2, 6] },
+  dramatic: { label: 'ÉPICO', defaultBpm: 96, wave: 'sawtooth', notes: [196.00, 233.08, 293.66, 349.23, 392.00, 466.16], kickSteps: [0, 3, 6], snareSteps: [2, 5], hatSteps: [1, 4, 7] }
+};
+
+function getMusicGainValue() {
+  return ((parseInt(musicVolRange.value, 10) || 0) / 100) * 0.45;
+}
+
+function getVoiceGainValue() {
+  return ((parseInt(voiceVolRange.value, 10) || 0) / 100) * 0.25;
+}
+
+function syncBadgeText() {
+  document.getElementById('styleBadge').innerText = `${themeName} • ${bpmRange.value} BPM`;
+}
+
+bpmRange.oninput = () => {
+  bpmValue.innerText = `${bpmRange.value} BPM`;
+  syncBadgeText();
+  if (playing && !ha.src) {
+    startMelody(document.getElementById('textInput').value.trim() || 'Artur');
+  }
+};
+
+musicVolRange.oninput = () => {
+  musicVolValue.innerText = `${musicVolRange.value}%`;
+  const val = getMusicGainValue();
+  if (masterGain && audioCtx) {
+    masterGain.gain.setTargetAtTime(val, audioCtx.currentTime, 0.03);
+  }
+  if (ha.src) {
+    ha.volume = Math.min(1, parseInt(musicVolRange.value, 10) / 100);
+  }
+};
+
+voiceVolRange.oninput = () => {
+  voiceVolValue.innerText = `${voiceVolRange.value}%`;
+};
+
+function setupAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = getMusicGainValue();
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 64;
+    freqData = new Uint8Array(analyser.frequencyBinCount);
+    recDest = audioCtx.createMediaStreamDestination();
+    masterGain.connect(analyser);
+    analyser.connect(audioCtx.destination);
+    analyser.connect(recDest);
+  } else {
+    masterGain.gain.value = getMusicGainValue();
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+}
+
+function tone(freq, d, type = 'triangle', vol = 0.14, targetGain = masterGain) {
+  if (!audioCtx || !targetGain) return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, now);
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.exponentialRampToValueAtTime(Math.max(0.001, vol), now + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0008, now + d);
+  osc.connect(gain);
+  gain.connect(targetGain);
+  osc.start(now);
+  osc.stop(now + d + 0.03);
+}
+
+function kick() {
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(140, now);
+  osc.frequency.exponentialRampToValueAtTime(38, now + 0.14);
+  gain.gain.setValueAtTime(0.35, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+  osc.connect(gain);
+  gain.connect(masterGain);
+  osc.start(now);
+  osc.stop(now + 0.16);
+}
+
+function snare() {
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(260, now);
+  osc.frequency.exponentialRampToValueAtTime(95, now + 0.09);
+  gain.gain.setValueAtTime(0.16, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+  osc.connect(gain);
+  gain.connect(masterGain);
+  osc.start(now);
+  osc.stop(now + 0.11);
+}
+
+function hihat() {
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'square';
+  osc.frequency.setValueAtTime(6200, now);
+  gain.gain.setValueAtTime(0.03, now);
+  gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.04);
+  osc.connect(gain);
+  gain.connect(masterGain);
+  osc.start(now);
+  osc.stop(now + 0.05);
+}
+
+function startMelody(txt) {
+  stopMelody();
+  if (ha.src) {
+    ha.volume = Math.min(1, parseInt(musicVolRange.value, 10) / 100);
+    ha.play().catch(() => {});
+    return;
+  }
+
+  const cfg = styleConfigs[style] || styleConfigs.melodic;
+  const bpm = Math.max(60, Math.min(160, parseInt(bpmRange.value, 10) || 110));
+  const stepMs = Math.round(60000 / bpm / 2);
+  const base = txt || 'Artur';
+  let step = 0;
+
+  seqInterval = setInterval(() => {
+    if (!playing) return;
+    const barStep = step % 8;
+    const freq = cfg.notes[(base.charCodeAt(step % base.length) + step) % cfg.notes.length];
+
+    tone(freq, (stepMs / 1000) * 0.9, cfg.wave, 0.13);
+    if (step % 4 === 0) {
+      tone(freq * 0.5, (stepMs / 1000) * 3.5, 'sine', 0.17);
+    }
+    if (cfg.kickSteps.includes(barStep)) kick();
+    if (cfg.snareSteps.includes(barStep)) snare();
+    if (cfg.hatSteps.includes(barStep)) hihat();
+
+    step++;
+  }, stepMs);
+}
+
+function stopMelody() {
+  if (seqInterval) {
+    clearInterval(seqInterval);
+    seqInterval = null;
+  }
+  ha.pause();
+}
+
+function startFallbackSpeechPulse(text) {
+  stopFallbackSpeechPulse();
+  if (!document.getElementById('voiceEnabled').checked || !audioCtx) return;
+
+  const words = (text || '').trim().split(/\s+/).filter(Boolean);
+  let idx = 0;
+  isSpeakingNow = true;
+
+  fallbackVoiceInterval = setInterval(() => {
+    if (!playing || idx >= Math.max(4, words.length)) {
+      stopFallbackSpeechPulse();
+      return;
+    }
+    const word = words[idx % words.length] || 'som';
+    const pitch = 150 + (word.charCodeAt(0) % 90);
+    const vGain = getVoiceGainValue();
+    if (vGain > 0.005) {
+      tone(pitch, 0.14, 'sine', vGain, audioCtx.destination);
+      if (recDest) tone(pitch, 0.14, 'sine', vGain, recDest);
+    }
+    idx++;
+  }, 240);
+}
+
+function stopFallbackSpeechPulse() {
+  if (fallbackVoiceInterval) {
+    clearInterval(fallbackVoiceInterval);
+    fallbackVoiceInterval = null;
+  }
+  isSpeakingNow = false;
+}
+
+function speakTextNow(text, useFallbackIfSilent = true) {
+  if (!document.getElementById('voiceEnabled').checked) {
+    stopFallbackSpeechPulse();
+    return;
+  }
+
+  if (!('speechSynthesis' in window)) {
+    document.getElementById('statusBar').innerText = 'Sem TTS nativo: a usar pulso de narração audível.';
+    if (useFallbackIfSilent) startFallbackSpeechPulse(text);
+    return;
+  }
+
+  const voices = window.speechSynthesis.getVoices() || [];
+  const utter = new SpeechSynthesisUtterance(text);
+  const ptVoice = voices.find((v) => /pt/i.test(v.lang)) || voices[0];
+  if (ptVoice) {
+    utter.voice = ptVoice;
+    utter.lang = ptVoice.lang;
+  } else {
+    utter.lang = 'pt-PT';
+  }
+  utter.volume = Math.max(0.2, Math.min(1, (parseInt(voiceVolRange.value, 10) || 100) / 100));
+  utter.rate = 1.0;
+
+  let started = false;
+  utter.onstart = () => {
+    started = true;
+    isSpeakingNow = true;
+    document.getElementById('statusBar').innerText = '🗣️ A narrar texto com voz do dispositivo...';
+  };
+  utter.onend = () => {
+    isSpeakingNow = false;
+  };
+  utter.onerror = () => {
+    if (!started && useFallbackIfSilent) {
+      document.getElementById('statusBar').innerText = 'TTS sem voz ativa no aparelho: pulso audível ativado.';
+      startFallbackSpeechPulse(text);
+    }
   };
 
-  function analyzeChunk(chunk) {
-    const t = (chunk || '').toLowerCase();
-    if (/universo|cosmos|espaço|espaco|planeta|galáxia|galaxia|estrela|órbita|orbita|foguete/.test(t)) return presets.cosmos;
-    if (/mar|oceano|praia|onda|água|agua|rio|lago|barco|navio/.test(t)) return presets.ocean;
-    if (/cidade|prédio|predio|edifício|edificio|rua|estrada|carro|tecnologia/.test(t)) return presets.city;
-    if (/floresta|árvore|arvore|montanha|vale|campo|natureza|terra|verde/.test(t)) return presets.nature;
-    return presets.celebration;
-  }
+  try {
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utter);
+    if (window.speechSynthesis.paused) window.speechSynthesis.resume();
 
-  function clearGroup() {
-    if (!group) return;
-    while (group.children.length > 0) {
-      const obj = group.children[0];
-      group.remove(obj);
-      if (obj.geometry) obj.geometry.dispose();
-      if (obj.material) obj.material.dispose();
-    }
-  }
-
-  function buildObjects(key) {
-    if (!ready || !group || !scene) return;
-    clearGroup();
-
-    const p = presets[key] || presets.celebration;
-    scene.background = new THREE.Color(p.bg);
-
-    if (key === 'cosmos') {
-      const planet = new THREE.Mesh(
-        new THREE.SphereGeometry(1.3, 32, 32),
-        new THREE.MeshStandardMaterial({ color: '#3b82f6', roughness: 0.35, metalness: 0.25 })
-      );
-      planet.position.set(0, 1.0, 0);
-      group.add(planet);
-
-      const ring = new THREE.Mesh(
-        new THREE.TorusGeometry(2.15, 0.08, 16, 64),
-        new THREE.MeshStandardMaterial({ color: '#38bdf8', roughness: 0.25, metalness: 0.6 })
-      );
-      ring.position.set(0, 1.0, 0);
-      ring.rotation.x = Math.PI / 2.6;
-      group.add(ring);
-    } else if (key === 'ocean') {
-      for (let i = -2; i <= 2; i++) {
-        const block = new THREE.Mesh(
-          new THREE.BoxGeometry(1.05, 0.45, 1.05),
-          new THREE.MeshStandardMaterial({ color: '#0ea5e9', roughness: 0.3 })
-        );
-        block.position.set(i * 1.4, 0.2, 0);
-        group.add(block);
+    setTimeout(() => {
+      if (playing && !started && useFallbackIfSilent) {
+        document.getElementById('statusBar').innerText = 'Sem resposta da voz do sistema: pulso audível ativado.';
+        startFallbackSpeechPulse(text);
       }
-    } else if (key === 'city') {
-      const heights = [1.4, 2.3, 1.8, 2.7, 1.5];
-      heights.forEach((h, idx) => {
-        const tower = new THREE.Mesh(
-          new THREE.BoxGeometry(0.95, h, 0.95),
-          new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.4, metalness: 0.4 })
-        );
-        tower.position.set((idx - 2) * 1.45, h / 2 - 1.1, 0);
-        group.add(tower);
-      });
-    } else if (key === 'nature') {
-      for (let i = -2; i <= 2; i++) {
-        const peak = new THREE.Mesh(
-          new THREE.ConeGeometry(0.95, 2.1, 6),
-          new THREE.MeshStandardMaterial({ color: '#16a34a', roughness: 0.7 })
-        );
-        peak.position.set(i * 1.5, 0.0, 0);
-        group.add(peak);
-      }
-    } else {
-      for (let i = 0; i < 5; i++) {
-        const bar = new THREE.Mesh(
-          new THREE.BoxGeometry(0.75, 1.2 + i * 0.25, 0.75),
-          new THREE.MeshStandardMaterial({
-            color: i % 2 === 0 ? '#ec4899' : '#f59e0b',
-            roughness: 0.35,
-            metalness: 0.25
-          })
-        );
-        bar.position.set((i - 2) * 1.35, 0.4, 0);
-        group.add(bar);
-      }
-    }
+    }, 650);
+  } catch (_) {
+    if (useFallbackIfSilent) startFallbackSpeechPulse(text);
+  }
+}
+
+document.getElementById('testVoiceBtn').onclick = () => {
+  setupAudio();
+  const sample = document.getElementById('textInput').value.trim() || 'Teste de voz do Artur IA Studio.';
+  speakTextNow(sample, true);
+};
+
+function splitLongTextIntoScenes(rawText) {
+  const clean = rawText.replace(/\s+/g, ' ').trim();
+  if (!clean) return ['O universo expande-se em três dimensões enquanto o som ganha ritmo.'];
+  const parts = clean.split(/(?<=[.!?…\n])\s+/).map((s) => s.trim()).filter(Boolean);
+  return parts.length ? parts : [clean];
+}
+
+function calculateAutoDuration(text, sceneCount) {
+  const words = text.trim().split(/\s+/).filter(Boolean).length;
+  return Math.max(15, Math.min(180, Math.round(words * 0.6 + sceneCount * 2)));
+}
+
+function draw(sec) {
+  const sceneSpan = Math.max(2.5, dur / Math.max(1, scenes.length));
+  const sceneIdx = Math.floor(sec / sceneSpan) % Math.max(1, scenes.length);
+  const w = sceneWorlds[sceneIdx] || (window.Artur3DEngine ? window.Artur3DEngine.presets.celebration : { key: 'celebration', label: 'RITMO 3D' });
+
+  let energy = 0;
+  if (analyser && playing) {
+    analyser.getByteFrequencyData(freqData);
+    energy = (freqData[1] || 0) / 255;
   }
 
-  function init(containerEl, fallbackCanvas) {
-    if (typeof THREE === 'undefined' || !containerEl) return false;
-    try {
-      scene = new THREE.Scene();
-      scene.background = new THREE.Color('#070b16');
-
-      const w = containerEl.clientWidth || 1280;
-      const h = containerEl.clientHeight || 720;
-
-      camera = new THREE.PerspectiveCamera(50, w / h, 0.1, 100);
-      camera.position.set(0, 2.2, 7.5);
-      camera.lookAt(0, 0.8, 0);
-
-      renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-      renderer.setSize(w, h);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      renderer.domElement.style.width = '100%';
-      renderer.domElement.style.height = '100%';
-      renderer.domElement.style.display = 'block';
-
-      if (fallbackCanvas) fallbackCanvas.style.display = 'none';
-      containerEl.appendChild(renderer.domElement);
-
-      const amb = new THREE.AmbientLight('#ffffff', 0.75);
-      scene.add(amb);
-
-      const dir = new THREE.DirectionalLight('#38bdf8', 1.5);
-      dir.position.set(4, 7, 5);
-      scene.add(dir);
-
-      const grid = new THREE.GridHelper(18, 18, '#38bdf8', '#1e293b');
-      grid.position.y = -1.2;
-      scene.add(grid);
-
-      group = new THREE.Group();
-      scene.add(group);
-
-      ready = true;
-      activeKey = 'cosmos';
-      buildObjects('cosmos');
-      return true;
-    } catch (_) {
-      ready = false;
-      return false;
-    }
+  if (has3D && window.Artur3DEngine.isReady()) {
+    window.Artur3DEngine.render(sec, w.key, energy);
+  } else {
+    fallbackCtx.fillStyle = '#070b16';
+    fallbackCtx.fillRect(0, 0, fallbackCanvas.width, fallbackCanvas.height);
   }
 
-  function resize(containerEl) {
-    if (!ready || !renderer || !camera || !containerEl) return;
-    const w = containerEl.clientWidth || 1280;
-    const h = containerEl.clientHeight || 720;
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    renderer.setSize(w, h);
-  }
+  document.getElementById('modeTag').innerText = mode === 'music' ? `🎵 ${w.label}` : `🧊 ${w.label}`;
+  const fmt = (t) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+  document.getElementById('timeLabel').innerText = `${fmt(Math.min(sec, dur))} / ${fmt(dur)}`;
+}
 
-  function render(sec, presetKey, energy) {
-    if (!ready || !scene || !camera || !renderer) return;
-    if (activeKey !== presetKey) {
-      activeKey = presetKey;
-      buildObjects(presetKey);
-    }
-    if (group) {
-      group.rotation.y = sec * 0.65;
-      group.children.forEach((child, idx) => {
-        if (child.geometry && child.geometry.type === 'BoxGeometry') {
-          child.scale.y = 0.8 + Math.abs(Math.sin(sec * 3 + idx)) * 0.7 + (energy || 0) * 0.4;
-        }
-      });
-    }
-    camera.position.x = Math.sin(sec * 0.45) * 1.6;
-    camera.lookAt(0, 0.8, 0);
-    renderer.render(scene, camera);
+function tick(ts) {
+  if (!playing) return;
+  if (!lastTime) lastTime = ts;
+  elapsed += Math.min(0.1, (ts - lastTime) / 1000);
+  lastTime = ts;
+  if (elapsed >= dur) {
+    stopNow(true);
+    return;
   }
+  draw(elapsed);
+  raf = requestAnimationFrame(tick);
+}
 
-  function getCanvas() {
-    return renderer ? renderer.domElement : null;
+function autoCreate(selectedMode) {
+  const raw = document.getElementById('textInput').value.trim()
+    || 'O universo expande-se em três dimensões enquanto o som ganha ritmo.';
+  const selectedStyle = document.getElementById('styleSelect').value;
+  const selectedDur = document.getElementById('durationSelect').value;
+
+  mode = selectedMode;
+  scenes = splitLongTextIntoScenes(raw);
+  sceneWorlds = scenes.map((s) => (window.Artur3DEngine ? window.Artur3DEngine.analyzeChunk(s) : { key: 'celebration', label: 'RITMO 3D', style: 'afro' }));
+
+  const firstWorld = sceneWorlds[0] || { key: 'celebration', label: 'RITMO 3D', style: 'afro' };
+  themeName = firstWorld.label;
+  style = selectedStyle === 'auto' ? firstWorld.style : selectedStyle;
+
+  dur = selectedDur === 'auto'
+    ? calculateAutoDuration(raw, scenes.length)
+    : (parseInt(selectedDur, 10) || 30);
+
+  const cfg = styleConfigs[style] || styleConfigs.melodic;
+  if (selectedStyle === 'auto') {
+    bpmRange.value = cfg.defaultBpm;
+    bpmValue.innerText = `${cfg.defaultBpm} BPM`;
   }
+  syncBadgeText();
+  document.getElementById('monitorTitle').innerText = mode === 'music' ? 'Monitor de Música 3D' : 'Monitor 3D Real';
 
-  return {
-    presets,
-    analyzeChunk,
-    init,
-    resize,
-    render,
-    getCanvas,
-    isReady: () => ready
+  setupAudio();
+  stopNow(false);
+  elapsed = 0;
+  lastTime = null;
+  playing = true;
+
+  if (hv.src) hv.play().catch(() => {});
+  startMelody(raw);
+  speakTextNow(raw, true);
+  draw(0);
+  raf = requestAnimationFrame(tick);
+}
+
+function stopNow(reset) {
+  playing = false;
+  stopFallbackSpeechPulse();
+  stopMelody();
+  hv.pause();
+  if ('speechSynthesis' in window) {
+    try { window.speechSynthesis.cancel(); } catch (_) {}
+  }
+  if (raf) cancelAnimationFrame(raf);
+  if (reset) {
+    elapsed = 0;
+    draw(0);
+  }
+}
+
+document.getElementById('btnCreateVideo').onclick = () => autoCreate('video');
+document.getElementById('btnCreateMusic').onclick = () => autoCreate('music');
+
+document.getElementById('pauseBtn').onclick = () => {
+  if (playing) {
+    stopNow(false);
+  } else {
+    setupAudio();
+    playing = true;
+    lastTime = null;
+    if (hv.src) hv.play().catch(() => {});
+    const txt = document.getElementById('textInput').value.trim() || 'Artur';
+    startMelody(txt);
+    speakTextNow(txt, true);
+    raf = requestAnimationFrame(tick);
+  }
+};
+
+document.getElementById('stopBtn').onclick = () => stopNow(true);
+
+let recorder;
+let chunks = [];
+
+document.getElementById('exportBtn').onclick = () => {
+  if (recorder && recorder.state === 'recording') {
+    recorder.stop();
+    return;
+  }
+  autoCreate(mode);
+  chunks = [];
+  const sourceCanvas = (has3D && window.Artur3DEngine.getCanvas()) ? window.Artur3DEngine.getCanvas() : fallbackCanvas;
+  const tracks = [
+    ...sourceCanvas.captureStream(30).getVideoTracks(),
+    ...(recDest ? recDest.stream.getAudioTracks() : [])
+  ];
+  recorder = new MediaRecorder(new MediaStream(tracks), { mimeType: 'video/webm' });
+  recorder.ondataavailable = (e) => {
+    if (e.data.size) chunks.push(e.data);
   };
-})();
+  recorder.onstop = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(chunks, { type: 'video/webm' }));
+    a.download = `Artur_IA_3D_${mode}_${Date.now()}.webm`;
+    a.click();
+    stopNow(true);
+  };
+  recorder.start(1000);
+  document.getElementById('statusBar').innerText = 'A gravar vídeo 3D...';
+};
+
+draw(0);
