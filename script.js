@@ -19,15 +19,15 @@ overlay.onclick = () => toggleMenu(false);
 const infoMap = {
   creator: {
     title: 'Criador: Artur Jambapomba',
-    html: '<p><strong>Artur Jambapomba</strong> criou o Artur IA Studio para entregar vídeos limpos em HD, ritmo, voz e sessão renovada ao carregar cada vídeo.</p>'
+    html: '<p><strong>Artur Jambapomba</strong> criou o Artur IA Studio para editar vídeos, remover fundo, manter a personagem em movimento e transformar o seu texto em fala visível e audível.</p>'
   },
   hd: {
-    title: 'Vídeo Limpo em HD',
-    html: '<p>O vídeo escolhido da galeria é reproduzido diretamente no leitor HD com contraste e saturação equilibrados, sem ficar fusco ou esticado.</p>'
+    title: 'Edição Automática & Remoção de Fundo',
+    html: '<p>Ao carregar um vídeo, o estúdio remove o fundo automaticamente, mantém a pessoa e os movimentos dela e exibe o que você escreve como se ela estivesse a falar.</p>'
   },
   voice: {
-    title: 'Voz & Som do Texto',
-    html: '<p>Fala o texto que você digitar com a voz do dispositivo e permite controlar o volume da voz e do fundo musical separadamente.</p>'
+    title: 'Voz Direta do Texto',
+    html: '<p>Lê diretamente o texto que você digita ao clicar para criar ou testar, com controlo de volume da voz e da música.</p>'
   }
 };
 
@@ -49,14 +49,50 @@ const textInput = document.getElementById('textInput');
 let currentVideoUrl = null;
 let currentAudioUrl = null;
 
-function showLiveVideoMode(active) {
-  const threeCanvas = (window.Artur3DEngine && window.Artur3DEngine.getCanvas()) ? window.Artur3DEngine.getCanvas() : null;
-  if (active) {
-    liveVideo.style.display = 'block';
+const previewWrapper = document.getElementById('threeContainer');
+const fallbackCanvas = document.getElementById('canvas');
+const fallbackCtx = fallbackCanvas.getContext('2d');
+
+// Canvas interno de processamento para remover o fundo e deixar a pessoa em movimento
+const workCanvas = document.createElement('canvas');
+const workCtx = workCanvas.getContext('2d', { willReadFrequently: true });
+
+// Canvas de saída visível no monitor (pessoa recortada + legenda de fala sincronizada)
+const stageCanvas = document.createElement('canvas');
+const stageCtx = stageCanvas.getContext('2d');
+stageCanvas.id = 'stageCanvas';
+stageCanvas.className = 'hd-video-player';
+stageCanvas.width = 1280;
+stageCanvas.height = 720;
+stageCanvas.style.position = 'relative';
+stageCanvas.style.zIndex = '2';
+
+if (previewWrapper && !document.getElementById('stageCanvas')) {
+  previewWrapper.appendChild(stageCanvas);
+}
+
+const has3D = window.Artur3DEngine && window.Artur3DEngine.init(previewWrapper, fallbackCanvas);
+
+window.addEventListener('resize', () => {
+  if (has3D) window.Artur3DEngine.resize(previewWrapper);
+});
+
+let bgSnapshot = null;
+let autoEditPersonActive = true;
+
+function showStageMode(usePersonStage) {
+  const threeCanvas = (window.Artur3DEngine && window.Artur3DEngine.getCanvas())
+    ? window.Artur3DEngine.getCanvas()
+    : null;
+
+  if (liveVideo) liveVideo.style.display = 'none';
+
+  if (usePersonStage) {
+    stageCanvas.style.display = 'block';
     fallbackCanvas.style.display = 'none';
     if (threeCanvas) threeCanvas.style.display = 'none';
   } else {
-    liveVideo.style.display = 'none';
+    stageCanvas.style.display = 'none';
     if (has3D && window.Artur3DEngine.isReady()) {
       if (threeCanvas) threeCanvas.style.display = 'block';
       fallbackCanvas.style.display = 'none';
@@ -66,8 +102,110 @@ function showLiveVideoMode(active) {
   }
 }
 
+function resetBackgroundSnapshot() {
+  bgSnapshot = null;
+}
+
+function editVideoRemoveBackgroundAndDrawSpeech(sec, spokenLine) {
+  const w = stageCanvas.width;
+  const h = stageCanvas.height;
+
+  stageCtx.clearRect(0, 0, w, h);
+
+  // Fundo limpo do estúdio para destacar a pessoa e o movimento
+  const bgGrad = stageCtx.createLinearGradient(0, 0, 0, h);
+  bgGrad.addColorStop(0, '#070c1a');
+  bgGrad.addColorStop(1, '#111b33');
+  stageCtx.fillStyle = bgGrad;
+  stageCtx.fillRect(0, 0, w, h);
+
+  if (currentVideoUrl && liveVideo && liveVideo.readyState >= 2) {
+    const pw = 640;
+    const ph = 360;
+    if (workCanvas.width !== pw || workCanvas.height !== ph) {
+      workCanvas.width = pw;
+      workCanvas.height = ph;
+    }
+
+    workCtx.filter = 'contrast(1.08) saturate(1.12) brightness(1.03)';
+    workCtx.drawImage(liveVideo, 0, 0, pw, ph);
+    workCtx.filter = 'none';
+
+    if (autoEditPersonActive) {
+      if (!bgSnapshot) {
+        const firstFrame = workCtx.getImageData(0, 0, pw, ph);
+        bgSnapshot = new Uint8ClampedArray(firstFrame.data);
+      }
+
+      const img = workCtx.getImageData(0, 0, pw, ph);
+      const px = img.data;
+      const ref = bgSnapshot;
+      const threshold = 32;
+
+      for (let i = 0; i < px.length; i += 4) {
+        const diff = (
+          Math.abs(px[i] - ref[i]) +
+          Math.abs(px[i + 1] - ref[i + 1]) +
+          Math.abs(px[i + 2] - ref[i + 2])
+        ) / 3;
+
+        if (diff < threshold) {
+          px[i + 3] = 0;
+        } else {
+          px[i + 3] = Math.round(Math.min(255, ((diff - threshold) / 26) * 255));
+        }
+      }
+      workCtx.putImageData(img, 0, 0);
+    }
+
+    // Desenha a pessoa e os movimentos no centro com escala limpa 16:9
+    const scale = Math.min(w / pw, h / ph);
+    const dw = pw * scale;
+    const dh = ph * scale;
+    const dx = (w - dw) / 2;
+    const dy = (h - dh) / 2;
+
+    const cutCanvas = document.createElement('canvas');
+    cutCanvas.width = pw;
+    cutCanvas.height = ph;
+    cutCanvas.getContext('2d').putImageData(workCtx.getImageData(0, 0, pw, ph), 0, 0);
+    stageCtx.drawImage(cutCanvas, dx, dy, dw, dh);
+  }
+
+  // Texto que o utilizador escreveu exibido como fala da pessoa na tela
+  const phrase = (spokenLine || textInput.value || '').trim();
+  if (phrase) {
+    const words = phrase.split(/\s+/);
+    const activeWordCount = Math.max(
+      1,
+      Math.min(words.length, Math.floor((sec * 2.6) % (words.length + 2)) + 1)
+    );
+    const visibleText = words.slice(0, activeWordCount).join(' ');
+
+    const boxHeight = 112;
+    const boxY = h - boxHeight - 26;
+
+    stageCtx.fillStyle = 'rgba(5, 9, 20, 0.82)';
+    stageCtx.fillRect(64, boxY, w - 128, boxHeight);
+
+    stageCtx.strokeStyle = 'rgba(0, 229, 255, 0.55)';
+    stageCtx.lineWidth = 2;
+    stageCtx.strokeRect(64, boxY, w - 128, boxHeight);
+
+    stageCtx.fillStyle = '#00e5ff';
+    stageCtx.font = '700 18px "Segoe UI", Arial, sans-serif';
+    stageCtx.textAlign = 'left';
+    stageCtx.fillText('🗣️ FALA DO TEXTO:', 88, boxY + 32);
+
+    stageCtx.fillStyle = '#f8fafc';
+    stageCtx.font = '600 26px "Segoe UI", Arial, sans-serif';
+    stageCtx.fillText(visibleText.slice(0, 78), 88, boxY + 74);
+  }
+}
+
 function startFreshProjectWithVideo(file) {
   stopNow(true);
+  resetBackgroundSnapshot();
 
   if (currentVideoUrl) {
     URL.revokeObjectURL(currentVideoUrl);
@@ -75,25 +213,27 @@ function startFreshProjectWithVideo(file) {
   }
 
   currentVideoUrl = URL.createObjectURL(file);
-  liveVideo.src = currentVideoUrl;
-  liveVideo.muted = false;
-  liveVideo.load();
+  if (liveVideo) {
+    liveVideo.src = currentVideoUrl;
+    liveVideo.muted = false;
+    liveVideo.load();
+  }
 
   if (window.Artur3DEngine && window.Artur3DEngine.resetScene) {
     window.Artur3DEngine.resetScene();
   }
 
-  // Limpa o campo de texto como numa sessão nova para escrever o que quiser
   textInput.value = '';
-  textInput.placeholder = `Novo projeto com "${file.name}" — escreva aqui o que quiser...`;
+  textInput.placeholder = `Escreva aqui o que a pessoa de "${file.name}" vai falar...`;
   textInput.focus();
 
   document.getElementById('vLbl').innerText = `🎬 ${file.name}`;
   document.getElementById('timeLabel').innerText = '00:00 / 00:00';
-  document.getElementById('modeTag').innerText = '🎬 Vídeo HD Limpo';
-  document.getElementById('statusBar').innerText = `Novo projeto iniciado com "${file.name}". Escreva o que quiser e clique em Criar Vídeo HD.`;
+  document.getElementById('modeTag').innerText = '🧍 Fundo Removido • Pessoa Ativa';
+  document.getElementById('statusBar').innerText = `Vídeo "${file.name}" editado automaticamente: fundo removido e pronto para falar o que você escrever.`;
 
-  showLiveVideoMode(true);
+  showStageMode(true);
+  editVideoRemoveBackgroundAndDrawSpeech(0, '');
 }
 
 document.getElementById('vidPick').onchange = (e) => {
@@ -129,11 +269,10 @@ let analyser;
 let freqData;
 let recDest;
 let seqInterval = null;
-let fallbackVoiceInterval = null;
 
 let mode = 'video';
 let style = 'melodic';
-let themeName = 'HD LIMPO';
+let themeName = 'ESTÚDIO PRO';
 let scenes = [];
 let sceneWorlds = [];
 let dur = 25;
@@ -143,15 +282,16 @@ let isSpeakingNow = false;
 let lastTime = null;
 let raf = null;
 
-const previewWrapper = document.getElementById('threeContainer');
-const fallbackCanvas = document.getElementById('canvas');
-const fallbackCtx = fallbackCanvas.getContext('2d');
-
-const has3D = window.Artur3DEngine && window.Artur3DEngine.init(previewWrapper, fallbackCanvas);
-
-window.addEventListener('resize', () => {
-  if (has3D) window.Artur3DEngine.resize(previewWrapper);
-});
+let cachedVoices = [];
+function loadVoices() {
+  if ('speechSynthesis' in window) {
+    cachedVoices = window.speechSynthesis.getVoices() || [];
+  }
+}
+loadVoices();
+if ('speechSynthesis' in window && typeof window.speechSynthesis.onvoiceschanged !== 'undefined') {
+  window.speechSynthesis.onvoiceschanged = loadVoices;
+}
 
 const styleConfigs = {
   melodic: { label: 'MELÓDICO', defaultBpm: 105, wave: 'triangle', notes: [261.63, 293.66, 329.63, 392.00, 440.00, 523.25], kickSteps: [0, 4], snareSteps: [2, 6], hatSteps: [1, 3, 5, 7] },
@@ -166,8 +306,8 @@ function getMusicGainValue() {
   return ((parseInt(musicVolRange.value, 10) || 0) / 100) * 0.45;
 }
 
-function getVoiceGainValue() {
-  return ((parseInt(voiceVolRange.value, 10) || 0) / 100) * 0.22;
+function getVoiceVolumeValue() {
+  return Math.max(0.1, Math.min(1, (parseInt(voiceVolRange.value, 10) || 100) / 100));
 }
 
 function syncBadgeText() {
@@ -217,18 +357,18 @@ function setupAudio() {
   }
 }
 
-function tone(freq, d, type = 'triangle', vol = 0.14, targetGain = masterGain) {
-  if (!audioCtx || !targetGain) return;
+function tone(freq, d, type = 'triangle', vol = 0.14) {
+  if (!audioCtx) return;
   const now = audioCtx.currentTime;
   const osc = audioCtx.createOscillator();
   const gain = audioCtx.createGain();
   osc.type = type;
   osc.frequency.setValueAtTime(freq, now);
   gain.gain.setValueAtTime(0.001, now);
-  gain.gain.exponentialRampToValueAtTime(Math.max(0.001, vol), now + 0.02);
+  gain.gain.exponentialRampToValueAtTime(vol, now + 0.02);
   gain.gain.exponentialRampToValueAtTime(0.0008, now + d);
   osc.connect(gain);
-  gain.connect(targetGain);
+  gain.connect(masterGain);
   osc.start(now);
   osc.stop(now + d + 0.03);
 }
@@ -319,102 +459,63 @@ function stopMelody() {
   ha.pause();
 }
 
-function startFallbackSpeechPulse(text) {
-  stopFallbackSpeechPulse();
-  if (!document.getElementById('voiceEnabled').checked || !audioCtx || !text) return;
-
-  const words = text.trim().split(/\s+/).filter(Boolean);
-  let idx = 0;
-  isSpeakingNow = true;
-
-  fallbackVoiceInterval = setInterval(() => {
-    if (!playing || idx >= Math.max(3, words.length)) {
-      stopFallbackSpeechPulse();
-      return;
-    }
-    const word = words[idx % words.length] || 'som';
-    const pitch = 155 + (word.charCodeAt(0) % 85);
-    const vGain = getVoiceGainValue();
-    if (vGain > 0.005) {
-      tone(pitch, 0.13, 'sine', vGain, audioCtx.destination);
-      if (recDest) tone(pitch, 0.13, 'sine', vGain, recDest);
-    }
-    idx++;
-  }, 240);
-}
-
-function stopFallbackSpeechPulse() {
-  if (fallbackVoiceInterval) {
-    clearInterval(fallbackVoiceInterval);
-    fallbackVoiceInterval = null;
-  }
-  isSpeakingNow = false;
-}
-
-function speakTextNow(text) {
+// Disparo direto da voz do texto digitado (como no primeiro funcionamento)
+function speakActiveText(text) {
   if (!text || !document.getElementById('voiceEnabled').checked) {
-    stopFallbackSpeechPulse();
+    isSpeakingNow = false;
     return;
   }
-
   if (!('speechSynthesis' in window)) {
-    startFallbackSpeechPulse(text);
+    isSpeakingNow = false;
     return;
   }
 
-  const voices = window.speechSynthesis.getVoices() || [];
+  loadVoices();
   const utter = new SpeechSynthesisUtterance(text);
-  const ptVoice = voices.find((v) => /pt/i.test(v.lang)) || voices[0];
+  const ptVoice = cachedVoices.find((v) => /pt/i.test(v.lang)) || cachedVoices[0];
   if (ptVoice) {
     utter.voice = ptVoice;
     utter.lang = ptVoice.lang;
   } else {
     utter.lang = 'pt-PT';
   }
-  utter.volume = Math.max(0.2, Math.min(1, (parseInt(voiceVolRange.value, 10) || 100) / 100));
+  utter.volume = getVoiceVolumeValue();
   utter.rate = 1.0;
+  utter.pitch = 1.0;
 
-  let started = false;
   utter.onstart = () => {
-    started = true;
     isSpeakingNow = true;
+    document.getElementById('statusBar').innerText = '🗣️ A falar o que você escreveu...';
   };
   utter.onend = () => {
     isSpeakingNow = false;
   };
   utter.onerror = () => {
-    if (!started) startFallbackSpeechPulse(text);
+    isSpeakingNow = false;
   };
 
   try {
-    window.speechSynthesis.cancel();
+    if (window.speechSynthesis.paused) {
+      window.speechSynthesis.resume();
+    }
     window.speechSynthesis.speak(utter);
-    if (window.speechSynthesis.paused) window.speechSynthesis.resume();
-
-    setTimeout(() => {
-      if (playing && !started) startFallbackSpeechPulse(text);
-    }, 650);
-  } catch (_) {
-    startFallbackSpeechPulse(text);
-  }
+  } catch (_) {}
 }
 
 document.getElementById('testVoiceBtn').onclick = () => {
-  setupAudio();
-  const sample = textInput.value.trim() || 'Teste de voz do Artur IA Studio.';
-  speakTextNow(sample);
-  document.getElementById('statusBar').innerText = 'Teste de voz disparado.';
+  const sample = textInput.value.trim() || 'Olá, estou a falar o que você escreveu no Artur IA Studio.';
+  speakActiveText(sample);
 };
 
 function splitLongTextIntoScenes(rawText) {
   const clean = rawText.replace(/\s+/g, ' ').trim();
-  if (!clean) return ['Vídeo HD em reprodução.'];
+  if (!clean) return [''];
   const parts = clean.split(/(?<=[.!?…\n])\s+/).map((s) => s.trim()).filter(Boolean);
   return parts.length ? parts : [clean];
 }
 
 function calculateAutoDuration(text, sceneCount) {
-  if (currentVideoUrl && liveVideo.duration && isFinite(liveVideo.duration) && liveVideo.duration > 1) {
+  if (currentVideoUrl && liveVideo && liveVideo.duration && isFinite(liveVideo.duration) && liveVideo.duration > 1) {
     return Math.min(180, Math.round(liveVideo.duration));
   }
   const words = text.trim().split(/\s+/).filter(Boolean).length;
@@ -422,10 +523,11 @@ function calculateAutoDuration(text, sceneCount) {
 }
 
 function draw(sec) {
-  const hasUploadedVideo = Boolean(currentVideoUrl);
+  const hasUploadedVideo = Boolean(currentVideoUrl && liveVideo);
   const sceneSpan = Math.max(2.5, dur / Math.max(1, scenes.length));
   const sceneIdx = scenes.length ? (Math.floor(sec / sceneSpan) % scenes.length) : 0;
-  const w = sceneWorlds[sceneIdx] || (window.Artur3DEngine ? window.Artur3DEngine.presets.celebration : { key: 'celebration', label: 'HD LIMPO' });
+  const activePhrase = scenes[sceneIdx] || textInput.value.trim();
+  const w = sceneWorlds[sceneIdx] || (window.Artur3DEngine ? window.Artur3DEngine.presets.celebration : { key: 'celebration', label: 'ESTÚDIO PRO' });
 
   let energy = 0;
   if (analyser && playing) {
@@ -434,10 +536,11 @@ function draw(sec) {
   }
 
   if (hasUploadedVideo) {
-    showLiveVideoMode(true);
-    document.getElementById('modeTag').innerText = '🎬 Vídeo HD Limpo';
+    showStageMode(true);
+    editVideoRemoveBackgroundAndDrawSpeech(sec, activePhrase);
+    document.getElementById('modeTag').innerText = '🧍 Pessoa & Movimento • Fala Ativa';
   } else {
-    showLiveVideoMode(false);
+    showStageMode(false);
     if (has3D && window.Artur3DEngine.isReady()) {
       window.Artur3DEngine.render(sec, w.key, energy);
     } else {
@@ -470,15 +573,15 @@ function autoCreate(selectedMode) {
   const selectedDur = document.getElementById('durationSelect').value;
 
   mode = selectedMode;
-  scenes = splitLongTextIntoScenes(raw || 'Vídeo HD em reprodução.');
-  sceneWorlds = scenes.map((s) => (window.Artur3DEngine ? window.Artur3DEngine.analyzeChunk(s) : { key: 'celebration', label: 'HD LIMPO', style: 'afro' }));
+  scenes = splitLongTextIntoScenes(raw);
+  sceneWorlds = scenes.map((s) => (window.Artur3DEngine ? window.Artur3DEngine.analyzeChunk(s) : { key: 'celebration', label: 'ESTÚDIO PRO', style: 'afro' }));
 
-  const firstWorld = sceneWorlds[0] || { key: 'celebration', label: 'HD LIMPO', style: 'afro' };
+  const firstWorld = sceneWorlds[0] || { key: 'celebration', label: 'ESTÚDIO PRO', style: 'afro' };
   themeName = firstWorld.label;
   style = selectedStyle === 'auto' ? firstWorld.style : selectedStyle;
 
   dur = selectedDur === 'auto'
-    ? calculateAutoDuration(raw || 'Vídeo HD', scenes.length)
+    ? calculateAutoDuration(raw, scenes.length)
     : (parseInt(selectedDur, 10) || 30);
 
   const cfg = styleConfigs[style] || styleConfigs.melodic;
@@ -487,7 +590,7 @@ function autoCreate(selectedMode) {
     bpmValue.innerText = `${cfg.defaultBpm} BPM`;
   }
   syncBadgeText();
-  document.getElementById('monitorTitle').innerText = mode === 'music' ? 'Monitor de Música HD' : 'Monitor HD Limpo';
+  document.getElementById('monitorTitle').innerText = currentVideoUrl ? 'Vídeo Editado • Pessoa em Movimento' : 'Monitor Profissional';
 
   setupAudio();
   stopNow(false);
@@ -495,30 +598,28 @@ function autoCreate(selectedMode) {
   lastTime = null;
   playing = true;
 
-  if (currentVideoUrl) {
+  if (currentVideoUrl && liveVideo) {
     liveVideo.currentTime = 0;
     liveVideo.play().catch(() => {});
   }
   startMelody(raw || 'Artur');
-  if (raw) speakTextNow(raw);
+  if (raw) speakActiveText(raw);
   draw(0);
   raf = requestAnimationFrame(tick);
-
-  document.getElementById('statusBar').innerText = `Vídeo HD limpo iniciado (${dur}s).`;
 }
 
 function stopNow(reset) {
   playing = false;
-  stopFallbackSpeechPulse();
+  isSpeakingNow = false;
   stopMelody();
-  liveVideo.pause();
+  if (liveVideo) liveVideo.pause();
   if ('speechSynthesis' in window) {
     try { window.speechSynthesis.cancel(); } catch (_) {}
   }
   if (raf) cancelAnimationFrame(raf);
   if (reset) {
     elapsed = 0;
-    if (currentVideoUrl) {
+    if (currentVideoUrl && liveVideo) {
       liveVideo.currentTime = 0;
     }
     draw(0);
@@ -535,10 +636,10 @@ document.getElementById('pauseBtn').onclick = () => {
     setupAudio();
     playing = true;
     lastTime = null;
-    if (currentVideoUrl) liveVideo.play().catch(() => {});
+    if (currentVideoUrl && liveVideo) liveVideo.play().catch(() => {});
     const txt = textInput.value.trim();
     startMelody(txt || 'Artur');
-    if (txt) speakTextNow(txt);
+    if (txt) speakActiveText(txt);
     raf = requestAnimationFrame(tick);
   }
 };
@@ -555,9 +656,9 @@ document.getElementById('exportBtn').onclick = () => {
   }
   autoCreate(mode);
   chunks = [];
-  const sourceCanvas = (has3D && window.Artur3DEngine.getCanvas())
-    ? window.Artur3DEngine.getCanvas()
-    : fallbackCanvas;
+  const sourceCanvas = currentVideoUrl
+    ? stageCanvas
+    : ((has3D && window.Artur3DEngine.getCanvas()) ? window.Artur3DEngine.getCanvas() : fallbackCanvas);
 
   const tracks = [
     ...sourceCanvas.captureStream(30).getVideoTracks(),
@@ -575,7 +676,7 @@ document.getElementById('exportBtn').onclick = () => {
     stopNow(true);
   };
   recorder.start(1000);
-  document.getElementById('statusBar').innerText = 'A gravar vídeo...';
+  document.getElementById('statusBar').innerText = 'A gravar vídeo editado...';
 };
 
 draw(0);
