@@ -4,14 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0b0f19" />
-  <title>Artur IA Studio • Gerador Universal 3D</title>
+  <title>Artur IA Studio • Estúdio 3D & Áudio</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 </head>
 <body>
   <header>
     <div class="brand">
-      <span class="brand-badge">AUTO IA</span>
+      <span class="brand-badge">3D STUDIO</span>
       <h1>Artur IA Studio</h1>
     </div>
     <button type="button" class="menu-btn" id="openMenuBtn">☰ Menu</button>
@@ -28,37 +29,29 @@
 
       <div class="creator-card">
         <h3>Artur Jambapomba</h3>
-        <p>Criador do Programa.<br>Estúdio de vídeo e música artificiais com geração de cenários e objetos 3D a partir de qualquer texto.</p>
+        <p>Criador do Programa.<br>Estúdio de vídeo e música com renderização 3D real e controlo de áudio.</p>
       </div>
 
       <ul class="menu-list">
         <li><button type="button" onclick="openInfo('creator')">👤 Criador: Artur Jambapomba</button></li>
-        <li><button type="button" onclick="openInfo('smart')">🌍 Gerador Universal 3D & Textos Grandes</button></li>
-        <li><button type="button" onclick="openInfo('controls')">🎚️ Controlo de BPM & Volumes</button></li>
+        <li><button type="button" onclick="openInfo('three')">🧊 Motor 3D Real (Three.js)</button></li>
+        <li><button type="button" onclick="openInfo('voice')">🗣️ Diagnóstico de Voz no Dispositivo</button></li>
       </ul>
     </div>
 
-    <div class="drawer-footer">Artur IA Studio • Mundo, Histórias & Universo 3D</div>
+    <div class="drawer-footer">Artur IA Studio • 3D & Áudio</div>
   </aside>
 
   <main>
     <section class="card">
       <div class="card-title">
-        <span>Escreva Qualquer História, Assunto ou Texto Grande</span>
-        <span id="styleBadge" class="badge-inline">UNIVERSO & MUNDO 3D • 105 BPM</span>
+        <span>Texto, Ritmo & Volumes</span>
+        <span id="styleBadge" class="badge-inline">UNIVERSO 3D • 105 BPM</span>
       </div>
 
-      <textarea id="textInput" placeholder="Escreva aqui qualquer coisa — sobre o universo, planetas, mar, chuva, cidade, noite, história ou o dia a dia. Se escrever um texto grande, a duração aumenta automaticamente."></textarea>
+      <textarea id="textInput" placeholder="Escreva aqui o texto para narrar e gerar a cena 3D..."></textarea>
 
       <div class="options-row">
-        <select id="avatarSelect">
-          <option value="auto">Pessoa: Automática pelo Cenário</option>
-          <option value="youngMan">🧑 Jovem Criador</option>
-          <option value="womanExec">👩 Apresentadora</option>
-          <option value="classicMan">🧔 Narrador Sénior</option>
-          <option value="cyberAi">🤖 Assistente IA Futurista</option>
-        </select>
-
         <select id="styleSelect">
           <option value="auto">Estilo: Automático pelo Texto</option>
           <option value="melodic">Melódico & Inspirador</option>
@@ -70,7 +63,7 @@
         </select>
 
         <select id="durationSelect">
-          <option value="auto" selected>Duração: Automática (Texto Grande)</option>
+          <option value="auto" selected>Duração: Automática</option>
           <option value="20">20s</option>
           <option value="45">45s</option>
           <option value="90">90s</option>
@@ -84,10 +77,7 @@
           <span>🗣️ Voz do Texto</span>
         </label>
 
-        <label class="voice-toggle">
-          <input type="checkbox" id="autoSwitchProfile" checked />
-          <span>🔄 Adaptar Pessoa por Parte</span>
-        </label>
+        <button type="button" class="btn-sec" id="testVoiceBtn">🔊 Testar Voz Agora</button>
       </div>
 
       <div class="sliders-grid">
@@ -128,19 +118,19 @@
       </div>
 
       <div class="instant-actions">
-        <button type="button" class="btn-video" id="btnCreateVideo">🎬 Criar Vídeo Automático</button>
+        <button type="button" class="btn-video" id="btnCreateVideo">🎬 Criar Vídeo 3D</button>
         <button type="button" class="btn-music" id="btnCreateMusic">🎵 Criar Música</button>
       </div>
     </section>
 
     <section class="card">
       <div class="card-title">
-        <span id="monitorTitle">Monitor Universal 3D</span>
+        <span id="monitorTitle">Monitor 3D Real</span>
         <span id="timeLabel" class="time-label">00:00 / 00:00</span>
       </div>
 
-      <div class="preview-wrapper">
-        <span class="overlay-badge" id="modeTag">Pronto</span>
+      <div class="preview-wrapper" id="threeContainer">
+        <span class="overlay-badge" id="modeTag">3D Pronto</span>
         <canvas id="canvas" width="1280" height="720"></canvas>
       </div>
 
@@ -150,7 +140,7 @@
         <button type="button" class="btn-exp" id="exportBtn">⬇ Baixar Vídeo (.webm)</button>
       </div>
 
-      <div class="status-bar" id="statusBar">Escreva o seu texto e clique em Criar Vídeo Automático.</div>
+      <div class="status-bar" id="statusBar">Pronto para gerar cena 3D e áudio.</div>
     </section>
   </main>
 
