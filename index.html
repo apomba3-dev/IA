@@ -8,14 +8,15 @@
     :root {
       --bg-dark: #0b0f19;
       --bg-card: #131b2e;
+      --bg-input: #0d1322;
       --accent: #00e5ff;
       --accent-2: #7c4dff;
       --music-accent: #f59e0b;
       --text-main: #f1f5f9;
       --text-muted: #94a3b8;
       --border: #1e293b;
-      --danger: #ef4444;
       --success: #10b981;
+      --danger: #ef4444;
     }
 
     * {
@@ -34,9 +35,8 @@
       overflow-x: hidden;
     }
 
-    /* CABEÇALHO E MENU */
     header {
-      background: rgba(19, 27, 46, 0.96);
+      background: rgba(19, 27, 46, 0.95);
       border-bottom: 1px solid var(--border);
       padding: 14px 18px;
       display: flex;
@@ -56,28 +56,29 @@
 
     .brand-badge {
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: #000;
+      color: #050811;
       font-weight: 800;
-      padding: 4px 8px;
-      border-radius: 6px;
+      padding: 5px 9px;
+      border-radius: 7px;
       font-size: 0.78rem;
+      letter-spacing: 0.5px;
     }
 
     .brand h1 {
-      font-size: 1.05rem;
-      letter-spacing: 0.4px;
+      font-size: 1.08rem;
+      font-weight: 700;
     }
 
     .menu-btn {
-      background: var(--bg-dark);
+      background: var(--bg-input);
       border: 1px solid var(--border);
       color: var(--text-main);
       padding: 8px 14px;
-      border-radius: 8px;
+      border-radius: 9px;
       cursor: pointer;
       font-size: 0.92rem;
       font-weight: 600;
-      transition: 0.2s;
+      transition: all 0.2s ease;
     }
 
     .menu-btn:hover {
@@ -85,11 +86,10 @@
       color: var(--accent);
     }
 
-    /* DRAWER DO CRIADOR */
     .drawer-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.7);
+      background: rgba(0, 0, 0, 0.72);
       z-index: 200;
       display: none;
       opacity: 0;
@@ -106,7 +106,7 @@
       top: 0;
       right: -320px;
       width: 300px;
-      max-width: 85vw;
+      max-width: 86vw;
       height: 100vh;
       background: var(--bg-card);
       border-left: 1px solid var(--border);
@@ -115,7 +115,7 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      transition: right 0.3s ease;
+      transition: right 0.28s ease;
       overflow-y: auto;
     }
 
@@ -128,7 +128,7 @@
       justify-content: space-between;
       align-items: center;
       border-bottom: 1px solid var(--border);
-      padding-bottom: 14px;
+      padding-bottom: 12px;
       margin-bottom: 16px;
     }
 
@@ -138,14 +138,15 @@
       color: var(--text-muted);
       font-size: 1.5rem;
       cursor: pointer;
+      line-height: 1;
     }
 
     .creator-card {
-      background: linear-gradient(145deg, #182238, #0f1626);
+      background: linear-gradient(145deg, #18233c, #0f1626);
       border: 1px solid var(--accent-2);
       border-radius: 12px;
       padding: 14px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     .creator-card h3 {
@@ -157,7 +158,7 @@
     .creator-card p {
       font-size: 0.82rem;
       color: var(--text-muted);
-      line-height: 1.4;
+      line-height: 1.45;
     }
 
     .menu-list {
@@ -170,60 +171,60 @@
     .menu-list button {
       width: 100%;
       text-align: left;
-      background: var(--bg-dark);
+      background: var(--bg-input);
       border: 1px solid var(--border);
       color: var(--text-main);
       padding: 11px 14px;
-      border-radius: 8px;
+      border-radius: 9px;
       cursor: pointer;
       font-size: 0.88rem;
-      transition: 0.2s;
+      transition: border-color 0.2s ease, background 0.2s ease;
     }
 
     .menu-list button:hover {
       border-color: var(--accent);
-      background: #162036;
+      background: #172238;
     }
 
-    /* CONTEÚDO PRINCIPAL */
     main {
       flex: 1;
-      padding: 14px;
+      padding: 15px;
       max-width: 920px;
       width: 100%;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 15px;
     }
 
     .card {
       background: var(--bg-card);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 15px;
+      border-radius: 15px;
+      padding: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
     }
 
     .card-title {
-      font-size: 0.95rem;
+      font-size: 0.96rem;
       font-weight: 700;
       margin-bottom: 12px;
       color: var(--accent);
       display: flex;
-      align-items: center;
       justify-content: space-between;
+      align-items: center;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 8px;
     }
 
     textarea {
       width: 100%;
-      min-height: 110px;
-      background: var(--bg-dark);
+      min-height: 108px;
+      background: var(--bg-input);
       border: 1px solid var(--border);
       color: var(--text-main);
-      border-radius: 10px;
-      padding: 12px;
+      border-radius: 11px;
+      padding: 12px 14px;
       font-size: 0.95rem;
       line-height: 1.45;
       resize: vertical;
@@ -239,133 +240,148 @@
       display: flex;
       gap: 10px;
       flex-wrap: wrap;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
+      align-items: center;
     }
 
     select {
       flex: 1;
-      min-width: 140px;
-      background: var(--bg-dark);
+      min-width: 135px;
+      background: var(--bg-input);
       border: 1px solid var(--border);
       color: var(--text-main);
       padding: 10px 12px;
-      border-radius: 8px;
+      border-radius: 9px;
       font-size: 0.88rem;
     }
 
-    /* BOTÕES DE CRIAÇÃO IMEDIATA */
+    .voice-toggle {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.86rem;
+      background: var(--bg-input);
+      padding: 10px 13px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .voice-toggle input {
+      accent-color: var(--accent);
+    }
+
     .instant-actions {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 12px;
     }
 
-    @media (max-width: 520px) {
+    @media (max-width: 540px) {
       .instant-actions {
         grid-template-columns: 1fr;
       }
     }
 
-    .btn-create-video {
+    .btn-video {
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: #000;
+      color: #050811;
       font-weight: 800;
       border: none;
       padding: 14px 16px;
-      border-radius: 10px;
+      border-radius: 11px;
       cursor: pointer;
       font-size: 0.96rem;
-      transition: transform 0.15s, opacity 0.2s;
+      transition: transform 0.14s ease, filter 0.2s ease;
     }
 
-    .btn-create-video:active {
-      transform: scale(0.98);
-    }
-
-    .btn-create-music {
+    .btn-music {
       background: linear-gradient(135deg, var(--music-accent), #ea580c);
-      color: #000;
+      color: #050811;
       font-weight: 800;
       border: none;
       padding: 14px 16px;
-      border-radius: 10px;
+      border-radius: 11px;
       cursor: pointer;
       font-size: 0.96rem;
-      transition: transform 0.15s, opacity 0.2s;
+      transition: transform 0.14s ease, filter 0.2s ease;
     }
 
-    .btn-create-music:active {
+    .btn-video:active, .btn-music:active {
       transform: scale(0.98);
     }
 
-    /* MONITOR */
     .preview-wrapper {
       position: relative;
       width: 100%;
       aspect-ratio: 16 / 9;
       background: #000;
-      border-radius: 10px;
+      border-radius: 11px;
       overflow: hidden;
       border: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: center;
     }
 
     canvas {
       width: 100%;
       height: 100%;
       object-fit: contain;
+      display: block;
     }
 
     .overlay-badge {
       position: absolute;
       top: 10px;
       left: 10px;
-      background: rgba(0, 0, 0, 0.72);
-      padding: 4px 10px;
-      border-radius: 20px;
-      font-size: 0.75rem;
+      background: rgba(5, 8, 17, 0.78);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
       color: var(--accent);
-      border: 1px solid rgba(0, 229, 255, 0.3);
+      border: 1px solid rgba(0, 229, 255, 0.35);
     }
 
     .toolbar {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 10px;
+      gap: 9px;
+      margin-top: 12px;
     }
 
-    .btn-secondary {
-      background: var(--bg-dark);
+    .btn-sec {
+      background: var(--bg-input);
       color: var(--text-main);
       border: 1px solid var(--border);
       padding: 10px 14px;
-      border-radius: 8px;
+      border-radius: 9px;
       cursor: pointer;
-      font-size: 0.85rem;
+      font-size: 0.86rem;
       font-weight: 600;
+      transition: border-color 0.2s ease;
     }
 
-    .btn-export {
+    .btn-sec:hover {
+      border-color: var(--accent);
+    }
+
+    .btn-exp {
       background: var(--success);
-      color: #000;
+      color: #050811;
       border: none;
       padding: 10px 16px;
-      border-radius: 8px;
+      border-radius: 9px;
       cursor: pointer;
       font-weight: 800;
-      font-size: 0.85rem;
+      font-size: 0.86rem;
     }
 
     .status-bar {
       font-size: 0.84rem;
       color: var(--success);
-      margin-top: 8px;
+      margin-top: 10px;
+      line-height: 1.4;
     }
 
-    /* MODAL */
     .modal {
       position: fixed;
       inset: 0;
@@ -384,7 +400,7 @@
     .modal-content {
       background: var(--bg-card);
       border: 1px solid var(--accent);
-      border-radius: 14px;
+      border-radius: 15px;
       max-width: 460px;
       width: 100%;
       padding: 20px;
@@ -392,26 +408,24 @@
 
     .modal-content h2 {
       color: var(--accent);
-      font-size: 1.15rem;
+      font-size: 1.12rem;
       margin-bottom: 10px;
     }
 
     .modal-content p, .modal-content li {
-      font-size: 0.88rem;
-      color: var(--text-main);
+      font-size: 0.89rem;
       line-height: 1.5;
       margin-bottom: 8px;
+      color: var(--text-main);
     }
 
     .modal-content ul {
       padding-left: 18px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
   </style>
 </head>
 <body>
-
-  <!-- CABEÇALHO -->
   <header>
     <div class="brand">
       <span class="brand-badge">AUTO IA</span>
@@ -420,7 +434,6 @@
     <button class="menu-btn" id="openMenuBtn">☰ Menu</button>
   </header>
 
-  <!-- MENU LATERAL DO CRIADOR -->
   <div class="drawer-overlay" id="drawerOverlay"></div>
   <aside class="drawer" id="drawer">
     <div>
@@ -428,554 +441,262 @@
         <strong>Opções & Criador</strong>
         <button class="close-btn" id="closeMenuBtn">&times;</button>
       </div>
-
       <div class="creator-card">
         <h3>Artur Jambapomba</h3>
-        <p>Criador do Programa.<br>Criação automática de vídeos e músicas com melodia a partir de texto.</p>
+        <p>Criador do Programa.<br>Estúdio de criação automática por texto com melodia e narração.</p>
       </div>
-
       <ul class="menu-list">
-        <li><button onclick="openModal('creator')">👤 Criador: Artur Jambapomba</button></li>
-        <li><button onclick="openModal('projects')">🚀 Outros Projetos & Ecossistema</button></li>
-        <li><button onclick="openModal('autoGuide')">⚡ Criação Automática por Texto</button></li>
-        <li><button onclick="openModal('github')">🌐 Publicar no GitHub Pages</button></li>
+        <li><button onclick="openInfo('creator')">👤 Criador: Artur Jambapomba</button></li>
+        <li><button onclick="openInfo('others')">🚀 Outros Projetos & Ferramentas</button></li>
+        <li><button onclick="openInfo('voice')">🗣️ Narração + Melodia por Texto</button></li>
       </ul>
     </div>
-
-    <div style="font-size: 0.75rem; color: var(--text-muted); text-align: center; padding-top: 12px;">
-      Artur IA Studio • Execução Instantânea
-    </div>
+    <div style="font-size:0.75rem; color:var(--text-muted); text-align:center;">Artur IA Studio • CSS Completo</div>
   </aside>
 
-  <!-- ÁREA PRINCIPAL -->
   <main>
     <section class="card">
       <div class="card-title">
         <span>Escreva o Texto e Clique para Criar na Hora</span>
-        <span id="styleBadge" style="font-size: 0.78rem; color: var(--accent);">Estilo: Automático</span>
+        <span id="styleBadge" style="font-size:0.78rem; color:var(--accent);">Estilo: Automático</span>
       </div>
-
-      <textarea id="textInput" placeholder="Escreva aqui o seu texto, história, ideia ou letra... Ex: Caminhando pela Huíla ao pôr do sol com uma melodia envolvente"></textarea>
-
+      <textarea id="textInput" placeholder="Escreva aqui o seu texto, roteiro ou letra... Ex: Bem-vindos à Huíla, terra de montanhas e música vibrante"></textarea>
       <div class="options-row">
         <select id="styleSelect">
-          <option value="auto">Tom / Estilo: Automático</option>
+          <option value="auto">Tom: Automático</option>
           <option value="melodic">Melódico & Inspirador</option>
           <option value="upbeat">Animado & Ritmado</option>
           <option value="chill">Calmo & Suave</option>
           <option value="dramatic">Épico & Dramático</option>
         </select>
-
         <select id="durationSelect">
-          <option value="15">Duração: 15s</option>
-          <option value="30" selected>Duração: 30s</option>
-          <option value="60">Duração: 60s</option>
+          <option value="15">15s</option>
+          <option value="30" selected>30s</option>
+          <option value="60">60s</option>
         </select>
+        <label class="voice-toggle">
+          <input type="checkbox" id="voiceEnabled" checked />
+          <span>🗣️ Voz do Texto</span>
+        </label>
       </div>
-
-      <!-- CRIAÇÃO AUTOMÁTICA AO CLICAR -->
       <div class="instant-actions">
-        <button class="btn-create-video" id="createVideoBtn">🎬 Criar Vídeo</button>
-        <button class="btn-create-music" id="createMusicBtn">🎵 Criar Música</button>
+        <button class="btn-video" id="btnCreateVideo">🎬 Criar Vídeo</button>
+        <button class="btn-music" id="btnCreateMusic">🎵 Criar Música</button>
       </div>
     </section>
 
     <section class="card">
       <div class="card-title">
         <span id="monitorTitle">Monitor IA</span>
-        <span id="timeLabel" style="font-size: 0.82rem; color: var(--text-muted);">00:00 / 00:30</span>
+        <span id="timeLabel" style="font-size:0.82rem; color:var(--text-muted);">00:00 / 00:30</span>
       </div>
-
       <div class="preview-wrapper">
-        <span class="overlay-badge" id="activeModeTag">Pronto</span>
-        <canvas id="studioCanvas" width="1280" height="720"></canvas>
+        <span class="overlay-badge" id="modeTag">Pronto</span>
+        <canvas id="canvas" width="1280" height="720"></canvas>
       </div>
-
       <div class="toolbar">
-        <button class="btn-secondary" id="togglePlayBtn">⏸ Pausar / Retomar</button>
-        <button class="btn-secondary" id="stopAllBtn">⏹ Parar</button>
-        <button class="btn-export" id="exportBtn">⬇ Baixar Criação (.webm)</button>
+        <button class="btn-sec" id="pauseBtn">⏸ Pausar / Retomar</button>
+        <button class="btn-sec" id="stopBtn">⏹ Parar</button>
+        <button class="btn-exp" id="exportBtn">⬇ Baixar Criação (.webm)</button>
       </div>
-
-      <div class="status-bar" id="statusBar">Digite o texto e clique em "Criar Vídeo" ou "Criar Música".</div>
+      <div class="status-bar" id="statusBar">Digite o texto e clique em Criar Vídeo ou Criar Música.</div>
     </section>
   </main>
 
-  <!-- MODAL -->
   <div class="modal" id="infoModal">
     <div class="modal-content">
-      <h2 id="modalTitle">Título</h2>
+      <h2 id="modalTitle"></h2>
       <div id="modalBody"></div>
-      <button class="btn-create-video" style="width:100%; margin-top:10px; padding:10px;" onclick="closeModal()">Fechar</button>
+      <button class="btn-video" style="width:100%; padding:10px; margin-top:8px;" onclick="closeInfo()">Fechar</button>
     </div>
   </div>
 
   <script>
-    // ==========================================
-    // 1. MENU LATERAL E INFORMAÇÕES
-    // ==========================================
     const drawer = document.getElementById('drawer');
-    const drawerOverlay = document.getElementById('drawerOverlay');
+    const overlay = document.getElementById('drawerOverlay');
+    const toggleMenu = (open) => { drawer.classList.toggle('open', open); overlay.classList.toggle('active', open); };
+    document.getElementById('openMenuBtn').onclick = () => toggleMenu(true);
+    document.getElementById('closeMenuBtn').onclick = () => toggleMenu(false);
+    overlay.onclick = () => toggleMenu(false);
 
-    function toggleMenu(open) {
-      drawer.classList.toggle('open', open);
-      drawerOverlay.classList.toggle('active', open);
-    }
+    const infoMap = {
+      creator: { title: "Criador: Artur Jambapomba", html: "<p><strong>Artur Jambapomba</strong> desenvolveu o Artur IA Studio para criação rápida de vídeos e músicas a partir de texto, com melodia e leitura por voz.</p>" },
+      others: { title: "Outros Projetos", html: "<ul><li><strong>Estúdio de Texto para Vídeo e Música</strong></li><li><strong>Montagem Sequencial de Vídeos Longos</strong></li><li><strong>Ferramentas Offline & Mobilidade</strong></li></ul>" },
+      voice: { title: "Voz + Melodia", html: "<p>Ao ativar <strong>Voz do Texto</strong>, o navegador lê o seu texto em voz alta sincronizado com a melodia e as cenas visuais.</p>" }
+    };
+    function openInfo(k) { toggleMenu(false); document.getElementById('modalTitle').innerText = infoMap[k].title; document.getElementById('modalBody').innerHTML = infoMap[k].html; document.getElementById('infoModal').classList.add('active'); }
+    function closeInfo() { document.getElementById('infoModal').classList.remove('active'); }
 
-    document.getElementById('openMenuBtn').addEventListener('click', () => toggleMenu(true));
-    document.getElementById('closeMenuBtn').addEventListener('click', () => toggleMenu(false));
-    drawerOverlay.addEventListener('click', () => toggleMenu(false));
-
-    const modalData = {
-      creator: {
-        title: "Criador: Artur Jambapomba",
-        html: `
-          <p><strong>Artur Jambapomba</strong> criou esta plataforma para transformar texto diretamente em vídeo com melodia ou música completa de forma imediata no navegador.</p>
-          <p>Desenvolvido com foco em simplicidade, autonomia local e execução rápida em dispositivos móveis e computadores.</p>
-        `
-      },
-      projects: {
-        title: "Outros Projetos & Ecossistema",
-        html: `
-          <ul>
-            <li><strong>Estúdio de Criação por Texto:</strong> Geração direta de vídeos animados e composições musicais.</li>
-            <li><strong>Montagem Sequencial de Vídeos Longos:</strong> Junção de múltiplos vídeos do dispositivo com trilha contínua.</li>
-            <li><strong>Soluções Offline & Utilitários:</strong> Ferramentas web e móveis com armazenamento e processamento local.</li>
-          </ul>
-        `
-      },
-      autoGuide: {
-        title: "Criação Automática",
-        html: `
-          <ul>
-            <li><strong>Criar Vídeo:</strong> Gera automaticamente as cenas de texto, efeitos visuais, equalizador e trilha melódica, iniciando a reprodução na hora.</li>
-            <li><strong>Criar Música:</strong> Compõe automaticamente melodia, acordes, baixo e ritmo a partir do seu texto e toca imediatamente.</li>
-          </ul>
-        `
-      },
-      github: {
-        title: "Publicar no GitHub Pages",
-        html: `
-          <ul>
-            <li>1. Coloque este código no ficheiro <code>index.html</code> do seu repositório no GitHub.</li>
-            <li>2. Ative o <strong>GitHub Pages</strong> em <em>Settings &gt; Pages</em>.</li>
-            <li>3. Abra o link gerado e use diretamente.</li>
-          </ul>
-        `
-      }
+    let audioCtx, masterGain, analyser, freqData, recDest, seqInterval = null;
+    let mode = 'video', style = 'melodic', scenes = ['Artur Jambapomba • IA Studio'], dur = 30, elapsed = 0, playing = false, lastTime = null, raf = null;
+    const notesMap = {
+      melodic: [261.63, 293.66, 329.63, 392.00, 440.00, 523.25],
+      upbeat: [261.63, 329.63, 392.00, 493.88, 523.25, 659.25],
+      chill: [220.00, 261.63, 293.66, 329.63, 392.00, 440.00],
+      dramatic: [196.00, 233.08, 293.66, 349.23, 392.00, 466.16]
     };
 
-    function openModal(key) {
-      toggleMenu(false);
-      document.getElementById('modalTitle').innerText = modalData[key].title;
-      document.getElementById('modalBody').innerHTML = modalData[key].html;
-      document.getElementById('infoModal').classList.add('active');
-    }
-
-    function closeModal() {
-      document.getElementById('infoModal').classList.remove('active');
-    }
-
-    // ==========================================
-    // 2. MOTOR MUSICAL COM MELODIA, ACORDES E RITMO
-    // ==========================================
-    let audioCtx, masterGain, analyser, freqData, recordDest, musicLoopInterval = null;
-    let currentMode = 'video'; // 'video' ou 'music'
-    let currentStyle = 'melodic';
-    let scenes = ['Artur Jambapomba • IA Studio'];
-    let durationSec = 30;
-    let elapsedSec = 0;
-    let isPlaying = false;
-    let lastTs = null;
-    let rafHandle = null;
-
-    const palettes = {
-      melodic: [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33],
-      upbeat:  [261.63, 329.63, 392.00, 493.88, 523.25, 659.25],
-      chill:   [220.00, 261.63, 293.66, 329.63, 392.00, 440.00],
-      dramatic:[196.00, 233.08, 293.66, 349.23, 392.00, 466.16]
-    };
-
-    function resolveStyle(text, selected) {
-      if (selected !== 'auto') return selected;
-      const lower = text.toLowerCase();
-      if (lower.includes('festa') || lower.includes('dança') || lower.includes('rápido') || lower.includes('energia')) return 'upbeat';
-      if (lower.includes('paz') || lower.includes('calma') || lower.includes('noite') || lower.includes('suave')) return 'chill';
-      if (lower.includes('épico') || lower.includes('guerra') || lower.includes('história') || lower.includes('drama')) return 'dramatic';
+    function detectStyle(txt, sel) {
+      if (sel !== 'auto') return sel;
+      const l = txt.toLowerCase();
+      if (l.includes('festa') || l.includes('dança') || l.includes('ritmo')) return 'upbeat';
+      if (l.includes('paz') || l.includes('calma') || l.includes('noite')) return 'chill';
+      if (l.includes('épico') || l.includes('história') || l.includes('drama')) return 'dramatic';
       return 'melodic';
     }
 
-    function initAudio() {
+    function setupAudio() {
       if (!audioCtx) {
         audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        masterGain = audioCtx.createGain();
-        masterGain.gain.value = 0.36;
-
-        analyser = audioCtx.createAnalyser();
-        analyser.fftSize = 64;
+        masterGain = audioCtx.createGain(); masterGain.gain.value = 0.35;
+        analyser = audioCtx.createAnalyser(); analyser.fftSize = 64;
         freqData = new Uint8Array(analyser.frequencyBinCount);
-
-        recordDest = audioCtx.createMediaStreamDestination();
-
-        masterGain.connect(analyser);
-        analyser.connect(audioCtx.destination);
-        analyser.connect(recordDest);
+        recDest = audioCtx.createMediaStreamDestination();
+        masterGain.connect(analyser); analyser.connect(audioCtx.destination); analyser.connect(recDest);
       }
-      if (audioCtx.state === 'suspended') {
-        audioCtx.resume();
-      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
     }
 
-    function triggerTone(freq, dur, type = 'triangle', volume = 0.22) {
+    function tone(freq, d, type = 'triangle', vol = 0.18) {
       if (!audioCtx) return;
-      const now = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, now);
-
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.exponentialRampToValueAtTime(volume, now + 0.025);
-      gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
-
-      osc.connect(gain);
-      gain.connect(masterGain);
-      osc.start(now);
-      osc.stop(now + dur + 0.04);
+      const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+      osc.type = type; osc.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(0.001, now); g.gain.exponentialRampToValueAtTime(vol, now + 0.02); g.gain.exponentialRampToValueAtTime(0.0008, now + d);
+      osc.connect(g); g.connect(masterGain); osc.start(now); osc.stop(now + d + 0.03);
     }
 
-    function triggerDrum(isSnare = false) {
+    function kick() {
       if (!audioCtx) return;
-      const now = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-
-      if (!isSnare) {
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(135, now);
-        osc.frequency.exponentialRampToValueAtTime(40, now + 0.14);
-        gain.gain.setValueAtTime(0.42, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-      } else {
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(240, now);
-        osc.frequency.exponentialRampToValueAtTime(90, now + 0.09);
-        gain.gain.setValueAtTime(0.18, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
-      }
-
-      osc.connect(gain);
-      gain.connect(masterGain);
-      osc.start(now);
-      osc.stop(now + 0.16);
+      const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+      osc.type = 'sine'; osc.frequency.setValueAtTime(135, now); osc.frequency.exponentialRampToValueAtTime(40, now + 0.13);
+      g.gain.setValueAtTime(0.4, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      osc.connect(g); g.connect(masterGain); osc.start(now); osc.stop(now + 0.15);
     }
 
-    function startMelodyEngine(text) {
-      stopMelodyEngine();
-      const notes = palettes[currentStyle] || palettes.melodic;
-      const stepMs = currentStyle === 'upbeat' ? 230 : (currentStyle === 'chill' ? 420 : 310);
-
-      // Criar padrão melódico derivado do texto
-      const melodyPattern = [];
-      const clean = text.length > 0 ? text : "Artur Jambapomba";
-      for (let i = 0; i < 16; i++) {
-        const code = clean.charCodeAt(i % clean.length);
-        melodyPattern.push(notes[(code + i * 2) % notes.length]);
-      }
-
+    function startMelody(txt) {
+      stopMelody();
+      const scale = notesMap[style] || notesMap.melodic;
+      const stepMs = style === 'upbeat' ? 230 : (style === 'chill' ? 420 : 310);
+      const base = txt || 'Artur Jambapomba';
       let step = 0;
-      musicLoopInterval = setInterval(() => {
-        if (!isPlaying) return;
-        const leadFreq = melodyPattern[step % melodyPattern.length];
-        const leadType = currentStyle === 'upbeat' ? 'sawtooth' : (currentStyle === 'chill' ? 'sine' : 'triangle');
-
-        // Melodia principal
-        triggerTone(leadFreq, (stepMs / 1000) * 0.95, leadType, 0.18);
-
-        // Harmonia / Acorde a cada 4 tempos
-        if (step % 4 === 0) {
-          const root = melodyPattern[step % melodyPattern.length] * 0.5;
-          triggerTone(root, (stepMs / 1000) * 3.6, 'sine', 0.2);
-          triggerTone(root * 1.25, (stepMs / 1000) * 3.5, 'triangle', 0.1);
-        }
-
-        // Batida rítmica
-        if (currentStyle !== 'chill') {
-          if (step % 2 === 0) triggerDrum(false);
-          if (step % 4 === 2) triggerDrum(true);
-        } else if (step % 4 === 0) {
-          triggerDrum(false);
-        }
-
+      seqInterval = setInterval(() => {
+        if (!playing) return;
+        const f = scale[(base.charCodeAt(step % base.length) + step) % scale.length];
+        tone(f, stepMs / 1000 * 0.9, style === 'upbeat' ? 'sawtooth' : 'triangle', 0.17);
+        if (step % 4 === 0) tone(f * 0.5, stepMs / 1000 * 3.5, 'sine', 0.2);
+        if (style !== 'chill' && step % 2 === 0) kick();
         step++;
       }, stepMs);
     }
 
-    function stopMelodyEngine() {
-      if (musicLoopInterval) {
-        clearInterval(musicLoopInterval);
-        musicLoopInterval = null;
-      }
+    function stopMelody() { if (seqInterval) { clearInterval(seqInterval); seqInterval = null; } }
+
+    function speakText(txt) {
+      if (!document.getElementById('voiceEnabled').checked || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(txt);
+      utter.lang = 'pt-PT';
+      utter.rate = style === 'upbeat' ? 1.1 : (style === 'chill' ? 0.9 : 1.0);
+      window.speechSynthesis.speak(utter);
     }
 
-    // ==========================================
-    // 3. RENDERIZAÇÃO VISUAL NO CANVAS
-    // ==========================================
-    const canvas = document.getElementById('studioCanvas');
+    const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
 
-    function renderCanvas(sec) {
-      const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-      if (currentMode === 'music') {
-        grad.addColorStop(0, '#1f1105');
-        grad.addColorStop(1, '#3b1d0a');
-      } else if (currentStyle === 'upbeat') {
-        grad.addColorStop(0, '#180933');
-        grad.addColorStop(1, '#082747');
-      } else if (currentStyle === 'chill') {
-        grad.addColorStop(0, '#07222b');
-        grad.addColorStop(1, '#102a43');
-      } else {
-        grad.addColorStop(0, '#0f172a');
-        grad.addColorStop(1, '#2a1042');
-      }
+    function draw(sec) {
+      const g = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+      g.addColorStop(0, mode === 'music' ? '#261406' : '#0f172a');
+      g.addColorStop(1, mode === 'music' ? '#452008' : '#2e1065');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      // Anéis ou ondas dinâmicas
-      const centerX = canvas.width / 2;
-      const centerY = canvas.height / 2;
-      let pulse = 0;
-
-      if (analyser && isPlaying) {
+      if (analyser && playing) {
         analyser.getByteFrequencyData(freqData);
-        pulse = (freqData[2] || 0) / 255;
-
-        const barCount = 36;
-        const barWidth = (canvas.width - 140) / barCount;
-        for (let i = 0; i < barCount; i++) {
-          const val = (freqData[i % freqData.length] || 0) / 255;
-          const h = Math.max(10, val * 170);
-          ctx.fillStyle = currentMode === 'music'
-            ? `rgba(245, 158, 11, ${0.4 + val * 0.55})`
-            : `rgba(0, 229, 255, ${0.4 + val * 0.55})`;
-          ctx.fillRect(70 + i * barWidth, canvas.height - h - 35, barWidth - 5, h);
+        const bars = 32, bw = (canvas.width - 140) / bars;
+        for (let i = 0; i < bars; i++) {
+          const h = Math.max(8, ((freqData[i % freqData.length] || 0) / 255) * 160);
+          ctx.fillStyle = mode === 'music' ? 'rgba(245,158,11,0.75)' : 'rgba(0,229,255,0.75)';
+          ctx.fillRect(70 + i * bw, canvas.height - h - 35, bw - 5, h);
         }
       }
 
-      if (currentMode === 'music') {
-        // Visual musical com círculo pulsante
-        const radius = 95 + pulse * 35;
-        ctx.beginPath();
-        ctx.arc(centerX, centerY - 35, radius, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(251, 191, 36, 0.75)';
-        ctx.lineWidth = 6;
-        ctx.stroke();
+      const idx = Math.floor(sec / Math.max(2.5, dur / scenes.length)) % scenes.length;
+      const line = mode === 'music' ? `🎵 ${scenes[0]}` : `🎬 ${scenes[idx]}`;
+      ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(80, canvas.height / 2 - 75, canvas.width - 160, 140);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 38px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(line.slice(0, 65), canvas.width / 2, canvas.height / 2 + 8);
 
-        ctx.fillStyle = '#fbbf24';
-        ctx.font = 'bold 42px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('🎵 MÚSICA IA COM MELODIA', centerX, centerY - 22);
-
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '600 26px sans-serif';
-        ctx.fillText(scenes[0] || 'Composição Gerada por Texto', centerX, centerY + 35);
-      } else {
-        // Cenas animadas de vídeo a partir do texto
-        const perScene = Math.max(2.5, durationSec / scenes.length);
-        const idx = Math.floor(sec / perScene) % scenes.length;
-        const line = scenes[idx] || 'Artur Jambapomba • IA Studio';
-
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
-        ctx.fillRect(80, centerY - 95, canvas.width - 160, 175);
-
-        ctx.fillStyle = '#00e5ff';
-        ctx.font = 'bold 20px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(`CENA ${idx + 1} DE ${scenes.length} • VÍDEO IA`, centerX, centerY - 52);
-
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 42px sans-serif';
-        drawWrapped(line, centerX, centerY + 5, canvas.width - 220, 50);
-      }
-
-      const fmt = (t) => {
-        const m = String(Math.floor(t / 60)).padStart(2, '0');
-        const s = String(Math.floor(t % 60)).padStart(2, '0');
-        return `${m}:${s}`;
-      };
-      document.getElementById('timeLabel').innerText = `${fmt(Math.min(sec, durationSec))} / ${fmt(durationSec)}`;
+      const fmt = (t) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+      document.getElementById('timeLabel').innerText = `${fmt(Math.min(sec, dur))} / ${fmt(dur)}`;
     }
 
-    function drawWrapped(text, x, y, maxW, lineH) {
-      const words = text.split(' ');
-      let row = '';
-      let curY = y;
-      for (let i = 0; i < words.length; i++) {
-        const test = row + words[i] + ' ';
-        if (ctx.measureText(test).width > maxW && i > 0) {
-          ctx.fillText(row, x, curY);
-          row = words[i] + ' ';
-          curY += lineH;
-        } else {
-          row = test;
-        }
-      }
-      ctx.fillText(row, x, curY);
+    function tick(ts) {
+      if (!playing) return;
+      if (!lastTime) lastTime = ts;
+      elapsed += (ts - lastTime) / 1000;
+      lastTime = ts;
+      if (elapsed >= dur) { stopNow(true); return; }
+      draw(elapsed);
+      raf = requestAnimationFrame(tick);
     }
 
-    // ==========================================
-    // 4. EXECUÇÃO AUTOMÁTICA AO CLICAR
-    // ==========================================
-    function animateLoop(ts) {
-      if (!isPlaying) return;
-      if (!lastTs) lastTs = ts;
-      const delta = (ts - lastTs) / 1000;
-      lastTs = ts;
+    function autoCreate(selectedMode) {
+      const raw = document.getElementById('textInput').value.trim() || "Criação automática por Artur Jambapomba";
+      mode = selectedMode;
+      style = detectStyle(raw, document.getElementById('styleSelect').value);
+      dur = parseInt(document.getElementById('durationSelect').value, 10) || 30;
+      const parts = raw.split(/[\n.!?]+/).map(s => s.trim()).filter(Boolean);
+      scenes = parts.length ? parts : [raw];
 
-      elapsedSec += delta;
-      if (elapsedSec >= durationSec) {
-        if (mediaRecorder && mediaRecorder.state === 'recording') {
-          finishExport();
-        } else {
-          stopEverything(true);
-        }
-        return;
-      }
-
-      renderCanvas(elapsedSec);
-      rafHandle = requestAnimationFrame(animateLoop);
-    }
-
-    function launchCreationAutomatically(mode) {
-      const rawText = document.getElementById('textInput').value.trim();
-      const baseText = rawText || "Criação automática por Artur Jambapomba";
-      const chosenStyle = document.getElementById('styleSelect').value;
-      durationSec = parseInt(document.getElementById('durationSelect').value, 10) || 30;
-
-      currentMode = mode;
-      currentStyle = resolveStyle(baseText, chosenStyle);
-      document.getElementById('styleBadge').innerText = `Estilo: ${currentStyle.toUpperCase()}`;
-
-      const splitParts = baseText.split(/[\n.!?]+/).map(p => p.trim()).filter(Boolean);
-      scenes = splitParts.length > 0 ? splitParts : [baseText];
-
-      document.getElementById('activeModeTag').innerText = mode === 'music' ? '🎵 Música IA Ativa' : '🎬 Vídeo IA Ativo';
-      document.getElementById('activeModeTag').style.color = mode === 'music' ? '#fbbf24' : '#00e5ff';
+      document.getElementById('styleBadge').innerText = `Estilo: ${style.toUpperCase()}`;
+      document.getElementById('modeTag').innerText = mode === 'music' ? '🎵 Música IA Ativa' : '🎬 Vídeo IA Ativo';
       document.getElementById('monitorTitle').innerText = mode === 'music' ? 'Monitor de Música IA' : 'Monitor de Vídeo IA';
 
-      initAudio();
-      stopEverything(false);
-
-      elapsedSec = 0;
-      lastTs = null;
-      isPlaying = true;
-      document.getElementById('togglePlayBtn').innerText = '⏸ Pausar';
-
-      startMelodyEngine(baseText);
-      rafHandle = requestAnimationFrame(animateLoop);
-
+      setupAudio();
+      stopNow(false);
+      elapsed = 0; lastTime = null; playing = true;
+      startMelody(raw);
+      speakText(raw);
+      raf = requestAnimationFrame(tick);
       document.getElementById('statusBar').innerText = mode === 'music'
-        ? `Música criada e a tocar automaticamente com melodia (${currentStyle.toUpperCase()})!`
-        : `Vídeo criado e em reprodução automática com melodia (${scenes.length} cena(s))!`;
+        ? "Música gerada e a tocar automaticamente com melodia e voz!"
+        : "Vídeo gerado e em reprodução automática com cenas, melodia e voz!";
     }
 
-    function stopEverything(resetTime = true) {
-      isPlaying = false;
-      stopMelodyEngine();
-      if (rafHandle) cancelAnimationFrame(rafHandle);
-      if (resetTime) {
-        elapsedSec = 0;
-        renderCanvas(0);
-      }
-      document.getElementById('togglePlayBtn').innerText = '▶ Retomar';
+    function stopNow(reset) {
+      playing = false; stopMelody();
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      if (raf) cancelAnimationFrame(raf);
+      if (reset) { elapsed = 0; draw(0); }
     }
 
-    document.getElementById('createVideoBtn').addEventListener('click', () => {
-      launchCreationAutomatically('video');
-    });
+    document.getElementById('btnCreateVideo').onclick = () => autoCreate('video');
+    document.getElementById('btnCreateMusic').onclick = () => autoCreate('music');
+    document.getElementById('pauseBtn').onclick = () => {
+      if (playing) { stopNow(false); }
+      else { setupAudio(); playing = true; lastTime = null; startMelody(document.getElementById('textInput').value.trim() || "Artur"); raf = requestAnimationFrame(tick); }
+    };
+    document.getElementById('stopBtn').onclick = () => stopNow(true);
 
-    document.getElementById('createMusicBtn').addEventListener('click', () => {
-      launchCreationAutomatically('music');
-    });
-
-    document.getElementById('togglePlayBtn').addEventListener('click', () => {
-      if (isPlaying) {
-        stopEverything(false);
-      } else {
-        initAudio();
-        isPlaying = true;
-        lastTs = null;
-        startMelodyEngine(document.getElementById('textInput').value.trim() || "Artur Jambapomba");
-        rafHandle = requestAnimationFrame(animateLoop);
-        document.getElementById('togglePlayBtn').innerText = '⏸ Pausar';
-      }
-    });
-
-    document.getElementById('stopAllBtn').addEventListener('click', () => {
-      if (mediaRecorder && mediaRecorder.state === 'recording') {
-        finishExport();
-      } else {
-        stopEverything(true);
-      }
-    });
-
-    // Exportar o resultado
-    let mediaRecorder = null;
-    let recordedData = [];
-
-    function finishExport() {
-      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
-        mediaRecorder.stop();
-      }
-      stopEverything(true);
-      document.getElementById('exportBtn').innerText = '⬇ Baixar Criação (.webm)';
-    }
-
-    document.getElementById('exportBtn').addEventListener('click', () => {
-      if (mediaRecorder && mediaRecorder.state === 'recording') {
-        finishExport();
-        return;
-      }
-
-      launchCreationAutomatically(currentMode);
-      recordedData = [];
-
-      const tracks = [];
-      if (currentMode === 'video') {
-        tracks.push(...canvas.captureStream(30).getVideoTracks());
-      }
-      if (recordDest && recordDest.stream) {
-        tracks.push(...recordDest.stream.getAudioTracks());
-      }
-
-      const stream = new MediaStream(tracks);
-      const mime = currentMode === 'music' && MediaRecorder.isTypeSupported('audio/webm')
-        ? 'audio/webm'
-        : 'video/webm';
-
-      mediaRecorder = new MediaRecorder(stream, { mimeType: mime });
-      mediaRecorder.ondataavailable = (ev) => {
-        if (ev.data && ev.data.size > 0) recordedData.push(ev.data);
+    let recorder, chunks = [];
+    document.getElementById('exportBtn').onclick = () => {
+      if (recorder && recorder.state === 'recording') { recorder.stop(); return; }
+      autoCreate(mode);
+      chunks = [];
+      const tracks = [...canvas.captureStream(30).getVideoTracks(), ...(recDest ? recDest.stream.getAudioTracks() : [])];
+      recorder = new MediaRecorder(new MediaStream(tracks), { mimeType: 'video/webm' });
+      recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+      recorder.onstop = () => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob(chunks, { type: 'video/webm' }));
+        a.download = `Artur_IA_${mode}_${Date.now()}.webm`;
+        a.click();
+        stopNow(true);
       };
+      recorder.start(1000);
+      document.getElementById('statusBar').innerText = "A gravar criação automática...";
+    };
 
-      mediaRecorder.onstop = () => {
-        const blob = new Blob(recordedData, { type: mime });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `Artur_IA_${currentMode}_${Date.now()}.webm`;
-        link.click();
-        recordedData = [];
-        document.getElementById('statusBar').innerText = `${currentMode === 'music' ? 'Música' : 'Vídeo'} salvo com sucesso!`;
-      };
-
-      mediaRecorder.start(1000);
-      document.getElementById('exportBtn').innerText = '⏹ Parar & Salvar';
-    });
-
-    renderCanvas(0);
+    draw(0);
   </script>
 </body>
 </html>
