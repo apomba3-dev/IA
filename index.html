@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0b0f19" />
-  <title>Artur IA Studio • Estúdio 3D & Áudio</title>
+  <title>Artur IA Studio • Estúdio HD & Áudio</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
@@ -12,7 +12,7 @@
 <body>
   <header>
     <div class="brand">
-      <span class="brand-badge">3D STUDIO</span>
+      <span class="brand-badge">HD STUDIO</span>
       <h1>Artur IA Studio</h1>
     </div>
     <button type="button" class="menu-btn" id="openMenuBtn">☰ Menu</button>
@@ -29,27 +29,27 @@
 
       <div class="creator-card">
         <h3>Artur Jambapomba</h3>
-        <p>Criador do Programa.<br>Estúdio de vídeo e música com motor 3D real (Three.js), voz e controlo de BPM.</p>
+        <p>Criador do Programa.<br>Estúdio de vídeo e música em HD limpo, com novo projeto automático ao carregar vídeo.</p>
       </div>
 
       <ul class="menu-list">
         <li><button type="button" onclick="openInfo('creator')">👤 Criador: Artur Jambapomba</button></li>
-        <li><button type="button" onclick="openInfo('three')">🧊 Motor 3D Real (scenes3d.js)</button></li>
+        <li><button type="button" onclick="openInfo('hd')">🎬 Vídeo Limpo em HD</button></li>
         <li><button type="button" onclick="openInfo('voice')">🗣️ Voz & Som do Texto</button></li>
       </ul>
     </div>
 
-    <div class="drawer-footer">Artur IA Studio • 3D & Áudio</div>
+    <div class="drawer-footer">Artur IA Studio • HD & Áudio</div>
   </aside>
 
   <main>
     <section class="card">
       <div class="card-title">
         <span>Texto, Ritmo & Volumes</span>
-        <span id="styleBadge" class="badge-inline">UNIVERSO 3D • 105 BPM</span>
+        <span id="styleBadge" class="badge-inline">HD LIMPO • 105 BPM</span>
       </div>
 
-      <textarea id="textInput" placeholder="Escreva aqui o texto sobre o mundo, histórias, mar, cidade ou universo..."></textarea>
+      <textarea id="textInput" placeholder="Escreva aqui o que quiser para acompanhar o seu vídeo..."></textarea>
 
       <div class="options-row">
         <select id="styleSelect">
@@ -109,7 +109,7 @@
       <div class="file-row">
         <label class="file-pick">
           <input type="file" id="vidPick" accept="video/*" />
-          <span id="vLbl">🎬 Vídeo de Fundo (Opcional)</span>
+          <span id="vLbl">🎬 Escolher Vídeo da Galeria</span>
         </label>
         <label class="file-pick">
           <input type="file" id="audPick" accept="audio/*" />
@@ -118,19 +118,20 @@
       </div>
 
       <div class="instant-actions">
-        <button type="button" class="btn-video" id="btnCreateVideo">🎬 Criar Vídeo 3D</button>
+        <button type="button" class="btn-video" id="btnCreateVideo">🎬 Criar Vídeo HD</button>
         <button type="button" class="btn-music" id="btnCreateMusic">🎵 Criar Música</button>
       </div>
     </section>
 
     <section class="card">
       <div class="card-title">
-        <span id="monitorTitle">Monitor 3D Real</span>
+        <span id="monitorTitle">Monitor HD Limpo</span>
         <span id="timeLabel" class="time-label">00:00 / 00:00</span>
       </div>
 
       <div class="preview-wrapper" id="threeContainer">
-        <span class="overlay-badge" id="modeTag">3D Pronto</span>
+        <span class="overlay-badge" id="modeTag">HD Pronto</span>
+        <video id="liveVideo" playsinline loop class="hd-video-player"></video>
         <canvas id="canvas" width="1280" height="720"></canvas>
       </div>
 
@@ -140,7 +141,7 @@
         <button type="button" class="btn-exp" id="exportBtn">⬇ Baixar Vídeo (.webm)</button>
       </div>
 
-      <div class="status-bar" id="statusBar">Pronto para gerar cena 3D e áudio.</div>
+      <div class="status-bar" id="statusBar">Pronto para carregar um vídeo limpo em HD.</div>
     </section>
   </main>
 
@@ -152,7 +153,6 @@
     </div>
   </div>
 
-  <video id="hv" playsinline loop muted class="hidden-media"></video>
   <audio id="ha" loop class="hidden-media"></audio>
 
   <script src="scenes3d.js"></script>
