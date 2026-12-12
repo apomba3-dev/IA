@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0b0f19" />
-  <title>Artur IA Studio • Criação Automática por Texto</title>
+  <title>Artur IA Studio • BPM & Volumes</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -28,24 +28,24 @@
 
       <div class="creator-card">
         <h3>Artur Jambapomba</h3>
-        <p>Criador do Programa.<br>Estúdio de criação automática por texto com melodia, ritmos e narração.</p>
+        <p>Criador do Programa.<br>Estúdio de criação automática por texto com BPM, melodia e narração.</p>
       </div>
 
       <ul class="menu-list">
         <li><button type="button" onclick="openInfo('creator')">👤 Criador: Artur Jambapomba</button></li>
         <li><button type="button" onclick="openInfo('others')">🚀 Outros Projetos & Ferramentas</button></li>
-        <li><button type="button" onclick="openInfo('offline')">📶 Modo Offline & PWA</button></li>
+        <li><button type="button" onclick="openInfo('controls')">🎚️ Controlo de BPM & Volumes</button></li>
       </ul>
     </div>
 
-    <div class="drawer-footer">Artur IA Studio • Offline + Ritmos + Canvas</div>
+    <div class="drawer-footer">Artur IA Studio • BPM + Áudio + Voz</div>
   </aside>
 
   <main>
     <section class="card">
       <div class="card-title">
         <span>Escreva o Texto e Clique para Criar na Hora</span>
-        <span id="styleBadge" class="badge-inline">Estilo: Automático</span>
+        <span id="styleBadge" class="badge-inline">Estilo: Automático • 110 BPM</span>
       </div>
 
       <textarea id="textInput" placeholder="Escreva aqui o seu texto, roteiro ou letra... Ex: Batida quente de afro-ritmo ao pôr do sol com melodia envolvente"></textarea>
@@ -71,6 +71,33 @@
           <input type="checkbox" id="voiceEnabled" checked />
           <span>🗣️ Voz do Texto</span>
         </label>
+      </div>
+
+      <!-- CONTROLO DE BPM, VOLUME DA MELODIA E VOLUME DA VOZ -->
+      <div class="sliders-grid">
+        <div class="slider-box">
+          <div class="slider-header">
+            <label for="bpmRange">🥁 Ritmo (BPM)</label>
+            <span id="bpmValue">110 BPM</span>
+          </div>
+          <input type="range" id="bpmRange" min="60" max="160" value="110" step="1" />
+        </div>
+
+        <div class="slider-box">
+          <div class="slider-header">
+            <label for="musicVolRange">🎵 Volume da Melodia</label>
+            <span id="musicVolValue">70%</span>
+          </div>
+          <input type="range" id="musicVolRange" min="0" max="100" value="70" step="1" />
+        </div>
+
+        <div class="slider-box">
+          <div class="slider-header">
+            <label for="voiceVolRange">🗣️ Volume da Voz</label>
+            <span id="voiceVolValue">85%</span>
+          </div>
+          <input type="range" id="voiceVolRange" min="0" max="100" value="85" step="1" />
+        </div>
       </div>
 
       <div class="file-row">
