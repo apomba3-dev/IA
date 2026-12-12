@@ -19,15 +19,15 @@ overlay.onclick = () => toggleMenu(false);
 const infoMap = {
   creator: {
     title: 'Criador: Artur Jambapomba',
-    html: '<p><strong>Artur Jambapomba</strong> criou o Artur IA Studio para juntar vídeo, música, cenas e leitura do texto escrito.</p>'
+    html: '<p><strong>Artur Jambapomba</strong> criou o Artur IA Studio para editar vídeos, ajustar duração, falar o texto escrito e exportar ficheiros.</p>'
   },
   hd: {
-    title: 'Vídeo & Novo Projeto',
-    html: '<p>Ao escolher um vídeo, a sessão limpa para um novo projeto e você pode escrever o que quiser.</p>'
+    title: 'Edição & Duração do Vídeo',
+    html: '<p>Permite alterar a duração do vídeo pelo seletor, aplicar edição visual sobre o vídeo carregado e exibir o texto na tela.</p>'
   },
   voice: {
-    title: 'Leitura do Texto Escrito',
-    html: '<p>Usa a voz nativa do dispositivo (<code>speechSynthesis</code>) para falar o que você digitou e mostra na barra inferior se o aparelho respondeu ou bloqueou.</p>'
+    title: 'Voz & Download',
+    html: '<p>Lê o texto digitado ao clicar e grava o resultado no navegador com fallback automático de formato para download.</p>'
   }
 };
 
@@ -45,6 +45,7 @@ function closeInfo() {
 const liveVideo = document.getElementById('liveVideo');
 const ha = document.getElementById('ha');
 const textInput = document.getElementById('textInput');
+const statusBar = document.getElementById('statusBar');
 
 let currentVideoUrl = null;
 let currentAudioUrl = null;
@@ -52,22 +53,40 @@ let currentAudioUrl = null;
 const previewWrapper = document.getElementById('threeContainer');
 const fallbackCanvas = document.getElementById('canvas');
 const fallbackCtx = fallbackCanvas.getContext('2d');
+
+// Canvas de edição visível e gravável
+const editCanvas = document.createElement('canvas');
+const editCtx = editCanvas.getContext('2d');
+editCanvas.id = 'editCanvas';
+editCanvas.className = 'hd-video-player';
+editCanvas.width = 1280;
+editCanvas.height = 720;
+editCanvas.style.position = 'relative';
+editCanvas.style.zIndex = '2';
+
+if (previewWrapper && !document.getElementById('editCanvas')) {
+  previewWrapper.appendChild(editCanvas);
+}
+
 const has3D = window.Artur3DEngine && window.Artur3DEngine.init(previewWrapper, fallbackCanvas);
 
 window.addEventListener('resize', () => {
   if (has3D) window.Artur3DEngine.resize(previewWrapper);
 });
 
-function showLiveVideoMode(active) {
+function showEditCanvas(active) {
   const threeCanvas = (window.Artur3DEngine && window.Artur3DEngine.getCanvas())
     ? window.Artur3DEngine.getCanvas()
     : null;
+
+  if (liveVideo) liveVideo.style.display = 'none';
+
   if (active) {
-    if (liveVideo) liveVideo.style.display = 'block';
+    editCanvas.style.display = 'block';
     fallbackCanvas.style.display = 'none';
     if (threeCanvas) threeCanvas.style.display = 'none';
   } else {
-    if (liveVideo) liveVideo.style.display = 'none';
+    editCanvas.style.display = 'none';
     if (has3D && window.Artur3DEngine.isReady()) {
       if (threeCanvas) threeCanvas.style.display = 'block';
       fallbackCanvas.style.display = 'none';
@@ -88,7 +107,8 @@ function startFreshProjectWithVideo(file) {
   currentVideoUrl = URL.createObjectURL(file);
   if (liveVideo) {
     liveVideo.src = currentVideoUrl;
-    liveVideo.muted = false;
+    liveVideo.muted = true; // Evita eco quando o áudio/voz do estúdio toca por cima
+    liveVideo.loop = true;
     liveVideo.load();
   }
 
@@ -97,15 +117,16 @@ function startFreshProjectWithVideo(file) {
   }
 
   textInput.value = '';
-  textInput.placeholder = `Escreva aqui o que você quer que seja falado com "${file.name}"...`;
+  textInput.placeholder = `Novo projeto com "${file.name}" — escreva o que quiser...`;
   textInput.focus();
 
   document.getElementById('vLbl').innerText = `🎬 ${file.name}`;
   document.getElementById('timeLabel').innerText = '00:00 / 00:00';
-  document.getElementById('modeTag').innerText = '🎬 Vídeo Pronto';
-  document.getElementById('statusBar').innerText = `Novo projeto com "${file.name}". Escreva o texto e clique em Criar Vídeo.`;
+  document.getElementById('modeTag').innerText = '✂️ Edição Pronta';
+  statusBar.innerText = `Novo projeto com "${file.name}". Escolha a duração, escreva o texto e clique em Criar Vídeo.`;
 
-  showLiveVideoMode(Boolean(liveVideo));
+  showEditCanvas(true);
+  renderEditedFrame(0, '');
 }
 
 document.getElementById('vidPick').onchange = (e) => {
@@ -125,7 +146,7 @@ document.getElementById('audPick').onchange = (e) => {
   ha.src = currentAudioUrl;
   ha.load();
   document.getElementById('aLbl').innerText = `🎵 ${file.name}`;
-  document.getElementById('statusBar').innerText = `Áudio "${file.name}" carregado.`;
+  statusBar.innerText = `Áudio "${file.name}" carregado.`;
 };
 
 const bpmRange = document.getElementById('bpmRange');
@@ -182,7 +203,7 @@ function getVoiceVolumeValue() {
 }
 
 function syncBadgeText() {
-  document.getElementById('styleBadge').innerText = `${themeName} • ${bpmRange.value} BPM`;
+  document.getElementById('styleBadge').innerText = `${themeName} • ${bpmRange.value} BPM • ${dur}s`;
 }
 
 bpmRange.oninput = () => {
@@ -332,19 +353,18 @@ function stopMelody() {
 
 function speakWrittenText(text) {
   const clean = (text || '').trim();
-  const statusEl = document.getElementById('statusBar');
   const enabledEl = document.getElementById('voiceEnabled');
 
   if (!clean) {
-    statusEl.innerText = 'Escreva algum texto na caixa para ele ser falado.';
+    statusBar.innerText = 'Escreva algum texto para ele ser falado.';
     return;
   }
   if (enabledEl && !enabledEl.checked) {
-    statusEl.innerText = 'A opção "Voz do Texto" está desmarcada.';
+    statusBar.innerText = 'A opção "Voz do Texto" está desligada.';
     return;
   }
   if (!('speechSynthesis' in window)) {
-    statusEl.innerText = 'Este navegador não suporta fala por texto (speechSynthesis).';
+    statusBar.innerText = 'Este navegador não suporta fala por texto.';
     return;
   }
 
@@ -373,35 +393,83 @@ function speakWrittenText(text) {
   utter.pitch = 1.0;
 
   utter.onstart = () => {
-    statusEl.innerText = `🗣️ A falar o texto escrito (${utter.lang})...`;
-  };
-  utter.onend = () => {
-    statusEl.innerText = '✅ Leitura do texto concluída.';
+    statusBar.innerText = `🗣️ A falar: "${clean.slice(0, 48)}${clean.length > 48 ? '...' : ''}"`;
   };
   utter.onerror = (ev) => {
-    statusEl.innerText = `⚠️ Voz bloqueada ou sem motor ativo (${ev.error || 'erro'}). Vozes detetadas: ${availableVoices.length}`;
+    statusBar.innerText = `⚠️ Sem voz no navegador (${ev.error || 'verifique TTS'}). Vozes: ${availableVoices.length}`;
   };
 
   try {
     window.speechSynthesis.speak(utter);
   } catch (err) {
-    statusEl.innerText = `⚠️ Falha ao chamar a fala: ${err.message || err}`;
+    statusBar.innerText = `⚠️ Erro na fala: ${err.message || err}`;
   }
 }
 
 document.getElementById('testVoiceBtn').onclick = () => {
-  const sample = textInput.value.trim() || 'Olá, estou a testar a leitura do texto escrito.';
+  const sample = textInput.value.trim() || 'Olá, teste de voz do Artur IA Studio.';
   speakWrittenText(sample);
 };
 
+function renderEditedFrame(sec, phrase) {
+  const w = editCanvas.width;
+  const h = editCanvas.height;
+
+  editCtx.clearRect(0, 0, w, h);
+  editCtx.fillStyle = '#070b17';
+  editCtx.fillRect(0, 0, w, h);
+
+  if (currentVideoUrl && liveVideo && liveVideo.readyState >= 2) {
+    editCtx.save();
+    // Edição visível em tempo real: realce de cor e leve zoom dinâmico por ritmo
+    const pulse = 1 + Math.sin(sec * 2.2) * 0.015;
+    editCtx.filter = 'contrast(1.12) saturate(1.18) brightness(1.04)';
+
+    const vw = liveVideo.videoWidth || w;
+    const vh = liveVideo.videoHeight || h;
+    const scale = Math.min(w / vw, h / vh) * pulse;
+    const dw = vw * scale;
+    const dh = vh * scale;
+    const dx = (w - dw) / 2;
+    const dy = (h - dh) / 2;
+
+    editCtx.drawImage(liveVideo, dx, dy, dw, dh);
+    editCtx.restore();
+  }
+
+  // Barra de edição / legenda do texto escrito
+  const textToShow = (phrase || textInput.value || '').trim();
+  if (textToShow) {
+    const boxH = 104;
+    const boxY = h - boxH - 24;
+    editCtx.fillStyle = 'rgba(6, 10, 22, 0.82)';
+    editCtx.fillRect(56, boxY, w - 112, boxH);
+    editCtx.strokeStyle = '#00e5ff';
+    editCtx.lineWidth = 2;
+    editCtx.strokeRect(56, boxY, w - 112, boxH);
+
+    editCtx.fillStyle = '#00e5ff';
+    editCtx.font = '700 17px Arial, sans-serif';
+    editCtx.fillText('✂️ VÍDEO EDITADO • TEXTO:', 78, boxY + 30);
+
+    editCtx.fillStyle = '#ffffff';
+    editCtx.font = '600 24px Arial, sans-serif';
+    editCtx.fillText(textToShow.slice(0, 82), 78, boxY + 70);
+  }
+}
+
 function splitLongTextIntoScenes(rawText) {
   const clean = rawText.replace(/\s+/g, ' ').trim();
-  if (!clean) return ['Cena em andamento.'];
+  if (!clean) return [''];
   const parts = clean.split(/(?<=[.!?…\n])\s+/).map((s) => s.trim()).filter(Boolean);
   return parts.length ? parts : [clean];
 }
 
-function calculateAutoDuration(text, sceneCount) {
+function calculateDuration(text, sceneCount) {
+  const sel = document.getElementById('durationSelect').value;
+  if (sel !== 'auto') {
+    return Math.max(5, parseInt(sel, 10) || 30);
+  }
   if (currentVideoUrl && liveVideo && liveVideo.duration && isFinite(liveVideo.duration) && liveVideo.duration > 1) {
     return Math.min(180, Math.round(liveVideo.duration));
   }
@@ -410,9 +478,9 @@ function calculateAutoDuration(text, sceneCount) {
 }
 
 function draw(sec) {
-  const hasUploadedVideo = Boolean(currentVideoUrl && liveVideo);
   const sceneSpan = Math.max(2.5, dur / Math.max(1, scenes.length));
   const sceneIdx = scenes.length ? (Math.floor(sec / sceneSpan) % scenes.length) : 0;
+  const activePhrase = scenes[sceneIdx] || textInput.value.trim();
   const w = sceneWorlds[sceneIdx] || (window.Artur3DEngine ? window.Artur3DEngine.presets.celebration : { key: 'celebration', label: 'ESTÚDIO' });
 
   let energy = 0;
@@ -421,18 +489,19 @@ function draw(sec) {
     energy = (freqData[1] || 0) / 255;
   }
 
-  if (hasUploadedVideo) {
-    showLiveVideoMode(true);
-    document.getElementById('modeTag').innerText = '🎬 Vídeo Ativo';
+  if (currentVideoUrl) {
+    showEditCanvas(true);
+    renderEditedFrame(sec, activePhrase);
+    document.getElementById('modeTag').innerText = `✂️ Editado (${dur}s)`;
   } else {
-    showLiveVideoMode(false);
+    showEditCanvas(false);
     if (has3D && window.Artur3DEngine.isReady()) {
       window.Artur3DEngine.render(sec, w.key, energy);
     } else {
       fallbackCtx.fillStyle = '#050816';
       fallbackCtx.fillRect(0, 0, fallbackCanvas.width, fallbackCanvas.height);
     }
-    document.getElementById('modeTag').innerText = mode === 'music' ? `🎵 ${w.label}` : `🧊 ${w.label}`;
+    document.getElementById('modeTag').innerText = mode === 'music' ? `🎵 ${w.label} (${dur}s)` : `🧊 ${w.label} (${dur}s)`;
   }
 
   const fmt = (t) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
@@ -446,6 +515,7 @@ function tick(ts) {
   lastTime = ts;
   if (elapsed >= dur) {
     stopNow(true);
+    statusBar.innerText = `✅ Reprodução concluída (${dur}s).`;
     return;
   }
   draw(elapsed);
@@ -455,19 +525,15 @@ function tick(ts) {
 function autoCreate(selectedMode) {
   const raw = textInput.value.trim();
   const selectedStyle = document.getElementById('styleSelect').value;
-  const selectedDur = document.getElementById('durationSelect').value;
 
   mode = selectedMode;
-  scenes = splitLongTextIntoScenes(raw || 'Cena em andamento.');
+  scenes = splitLongTextIntoScenes(raw);
   sceneWorlds = scenes.map((s) => (window.Artur3DEngine ? window.Artur3DEngine.analyzeChunk(s) : { key: 'celebration', label: 'ESTÚDIO', style: 'afro' }));
 
   const firstWorld = sceneWorlds[0] || { key: 'celebration', label: 'ESTÚDIO', style: 'afro' };
   themeName = firstWorld.label;
   style = selectedStyle === 'auto' ? firstWorld.style : selectedStyle;
-
-  dur = selectedDur === 'auto'
-    ? calculateAutoDuration(raw || 'Cena', scenes.length)
-    : (parseInt(selectedDur, 10) || 30);
+  dur = calculateDuration(raw, scenes.length);
 
   const cfg = styleConfigs[style] || styleConfigs.melodic;
   if (selectedStyle === 'auto') {
@@ -475,7 +541,7 @@ function autoCreate(selectedMode) {
     bpmValue.innerText = `${cfg.defaultBpm} BPM`;
   }
   syncBadgeText();
-  document.getElementById('monitorTitle').innerText = mode === 'music' ? 'Monitor de Música' : 'Monitor do Estúdio';
+  document.getElementById('monitorTitle').innerText = `Monitor (${dur}s)`;
 
   setupAudio();
   stopNow(false);
@@ -515,9 +581,18 @@ function stopNow(reset) {
 document.getElementById('btnCreateVideo').onclick = () => autoCreate('video');
 document.getElementById('btnCreateMusic').onclick = () => autoCreate('music');
 
+// Atualiza a duração imediatamente quando mudas o seletor de duração
+document.getElementById('durationSelect').onchange = () => {
+  dur = calculateDuration(textInput.value.trim(), Math.max(1, scenes.length));
+  syncBadgeText();
+  draw(elapsed);
+  statusBar.innerText = `Duração definida para ${dur}s.`;
+};
+
 document.getElementById('pauseBtn').onclick = () => {
   if (playing) {
     stopNow(false);
+    statusBar.innerText = '⏸ Pausado.';
   } else {
     setupAudio();
     playing = true;
@@ -527,42 +602,84 @@ document.getElementById('pauseBtn').onclick = () => {
     startMelody(txt || 'Artur');
     if (txt) speakWrittenText(txt);
     raf = requestAnimationFrame(tick);
+    statusBar.innerText = '▶ A reproduzir...';
   }
 };
 
-document.getElementById('stopBtn').onclick = () => stopNow(true);
+document.getElementById('stopBtn').onclick = () => {
+  stopNow(true);
+  statusBar.innerText = '⏹ Parado.';
+};
 
 let recorder;
 let chunks = [];
+
+function pickSupportedMimeType() {
+  if (typeof MediaRecorder === 'undefined') return '';
+  const candidates = ['video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'];
+  for (const type of candidates) {
+    if (MediaRecorder.isTypeSupported(type)) return type;
+  }
+  return '';
+}
 
 document.getElementById('exportBtn').onclick = () => {
   if (recorder && recorder.state === 'recording') {
     recorder.stop();
     return;
   }
+
+  if (typeof MediaRecorder === 'undefined') {
+    statusBar.innerText = '⚠️ Este navegador não suporta gravação/download de vídeo (MediaRecorder).';
+    return;
+  }
+
   autoCreate(mode);
   chunks = [];
-  const sourceCanvas = (has3D && window.Artur3DEngine.getCanvas())
-    ? window.Artur3DEngine.getCanvas()
-    : fallbackCanvas;
 
-  const tracks = [
-    ...sourceCanvas.captureStream(30).getVideoTracks(),
-    ...(recDest ? recDest.stream.getAudioTracks() : [])
-  ];
-  recorder = new MediaRecorder(new MediaStream(tracks), { mimeType: 'video/webm' });
+  const sourceCanvas = currentVideoUrl
+    ? editCanvas
+    : ((has3D && window.Artur3DEngine.getCanvas()) ? window.Artur3DEngine.getCanvas() : fallbackCanvas);
+
+  const canvasStream = sourceCanvas.captureStream(25);
+  const audioTracks = (recDest && recDest.stream) ? recDest.stream.getAudioTracks() : [];
+  const combinedStream = new MediaStream([...canvasStream.getVideoTracks(), ...audioTracks]);
+
+  const mimeType = pickSupportedMimeType();
+  try {
+    recorder = mimeType
+      ? new MediaRecorder(combinedStream, { mimeType })
+      : new MediaRecorder(combinedStream);
+  } catch (_) {
+    recorder = new MediaRecorder(combinedStream);
+  }
+
   recorder.ondataavailable = (e) => {
-    if (e.data.size) chunks.push(e.data);
+    if (e.data && e.data.size > 0) chunks.push(e.data);
   };
+
   recorder.onstop = () => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob(chunks, { type: 'video/webm' }));
-    a.download = `Artur_IA_${mode}_${Date.now()}.webm`;
-    a.click();
     stopNow(true);
+    if (!chunks.length) {
+      statusBar.innerText = '⚠️ Nenhum frame foi capturado para baixar.';
+      return;
+    }
+    const blob = new Blob(chunks, { type: recorder.mimeType || 'video/webm' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Artur_IA_${dur}s_${Date.now()}.webm`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 1000);
+    statusBar.innerText = `⬇️ Download concluído (${dur}s).`;
   };
-  recorder.start(1000);
-  document.getElementById('statusBar').innerText = 'A gravar vídeo...';
+
+  recorder.start(500);
+  statusBar.innerText = `⏺ A gravar vídeo (${dur}s)... clique em Baixar novamente para guardar já.`;
 };
 
 draw(0);
