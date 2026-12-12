@@ -1,19 +1,10 @@
 {
   "name": "Artur IA Studio",
   "short_name": "Artur IA",
-  "description": "Estúdio de criação automática de vídeos e músicas a partir de texto por Artur Jambapomba.",
   "start_url": "./index.html",
-  "scope": "./",
   "display": "standalone",
-  "orientation": "any",
   "background_color": "#0b0f19",
   "theme_color": "#0b0f19",
-  "icons": [
-    {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%230b0f19'/%3E%3Ccircle cx='96' cy='96' r='64' fill='none' stroke='%2300e5ff' stroke-width='10'/%3E%3Cpolygon points='80,66 132,96 80,126' fill='%23f59e0b'/%3E%3C/svg%3E",
-      "sizes": "192x192",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
-  ]
+  "orientation": "portrait",
+  "icons": []
 }
