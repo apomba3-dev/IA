@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0b0f19" />
-  <title>Artur IA Studio • Estúdio HD & Áudio</title>
+  <title>Artur IA Studio</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
@@ -12,7 +12,7 @@
 <body>
   <header>
     <div class="brand">
-      <span class="brand-badge">HD STUDIO</span>
+      <span class="brand-badge">AUTO IA</span>
       <h1>Artur IA Studio</h1>
     </div>
     <button type="button" class="menu-btn" id="openMenuBtn">☰ Menu</button>
@@ -29,27 +29,27 @@
 
       <div class="creator-card">
         <h3>Artur Jambapomba</h3>
-        <p>Criador do Programa.<br>Estúdio de vídeo e música em HD limpo, com novo projeto automático ao carregar vídeo.</p>
+        <p>Criador do Programa.<br>Estúdio de vídeo, música, voz do texto e cenas 3D.</p>
       </div>
 
       <ul class="menu-list">
         <li><button type="button" onclick="openInfo('creator')">👤 Criador: Artur Jambapomba</button></li>
-        <li><button type="button" onclick="openInfo('hd')">🎬 Vídeo Limpo em HD</button></li>
-        <li><button type="button" onclick="openInfo('voice')">🗣️ Voz & Som do Texto</button></li>
+        <li><button type="button" onclick="openInfo('voice')">🗣️ Voz do Texto</button></li>
+        <li><button type="button" onclick="openInfo('video')">🎬 Vídeo & Duração</button></li>
       </ul>
     </div>
 
-    <div class="drawer-footer">Artur IA Studio • HD & Áudio</div>
+    <div class="drawer-footer">Artur IA Studio</div>
   </aside>
 
   <main>
     <section class="card">
       <div class="card-title">
         <span>Texto, Ritmo & Volumes</span>
-        <span id="styleBadge" class="badge-inline">HD LIMPO • 105 BPM</span>
+        <span id="styleBadge" class="badge-inline">ESTÚDIO • 105 BPM • 30s</span>
       </div>
 
-      <textarea id="textInput" placeholder="Escreva aqui o que quiser para acompanhar o seu vídeo..."></textarea>
+      <textarea id="textInput" placeholder="Escreva aqui o que você quer que seja falado e mostrado no vídeo..."></textarea>
 
       <div class="options-row">
         <select id="styleSelect">
@@ -65,6 +65,7 @@
         <select id="durationSelect">
           <option value="auto" selected>Duração: Automática</option>
           <option value="20">20s</option>
+          <option value="30">30s</option>
           <option value="45">45s</option>
           <option value="90">90s</option>
           <option value="120">120s</option>
@@ -74,10 +75,10 @@
       <div class="options-row">
         <label class="voice-toggle">
           <input type="checkbox" id="voiceEnabled" checked />
-          <span>🗣️ Voz do Texto</span>
+          <span>🗣️ Falar Texto</span>
         </label>
 
-        <button type="button" class="btn-sec" id="testVoiceBtn">🔊 Testar Voz Agora</button>
+        <button type="button" class="btn-sec" id="testVoiceBtn">🔊 Testar Voz</button>
       </div>
 
       <div class="sliders-grid">
@@ -91,57 +92,57 @@
 
         <div class="slider-box">
           <div class="slider-header">
-            <label for="musicVolRange">🎵 Volume Fundo Musical</label>
-            <span id="musicVolValue">35%</span>
+            <label for="musicVolRange">🎵 Volume da Melodia</label>
+            <span id="musicVolValue">70%</span>
           </div>
-          <input type="range" id="musicVolRange" min="0" max="100" value="35" step="1" />
+          <input type="range" id="musicVolRange" min="0" max="100" value="70" step="1" />
         </div>
 
         <div class="slider-box">
           <div class="slider-header">
             <label for="voiceVolRange">🗣️ Volume da Voz</label>
-            <span id="voiceVolValue">100%</span>
+            <span id="voiceVolValue">83%</span>
           </div>
-          <input type="range" id="voiceVolRange" min="0" max="100" value="100" step="1" />
+          <input type="range" id="voiceVolRange" min="0" max="100" value="83" step="1" />
         </div>
       </div>
 
       <div class="file-row">
         <label class="file-pick">
           <input type="file" id="vidPick" accept="video/*" />
-          <span id="vLbl">🎬 Escolher Vídeo da Galeria</span>
+          <span id="vLbl">🎬 Vídeo do Dispositivo (Opcional)</span>
         </label>
         <label class="file-pick">
           <input type="file" id="audPick" accept="audio/*" />
-          <span id="aLbl">🎵 Áudio Próprio (Opcional)</span>
+          <span id="aLbl">🎵 Música do Dispositivo (Opcional)</span>
         </label>
       </div>
 
       <div class="instant-actions">
-        <button type="button" class="btn-video" id="btnCreateVideo">🎬 Criar Vídeo HD</button>
+        <button type="button" class="btn-video" id="btnCreateVideo">🎬 Criar Vídeo</button>
         <button type="button" class="btn-music" id="btnCreateMusic">🎵 Criar Música</button>
       </div>
     </section>
 
     <section class="card">
       <div class="card-title">
-        <span id="monitorTitle">Monitor HD Limpo</span>
-        <span id="timeLabel" class="time-label">00:00 / 00:00</span>
+        <span id="monitorTitle">Monitor de Vídeo IA</span>
+        <span id="timeLabel" class="time-label">00:00 / 00:30</span>
       </div>
 
       <div class="preview-wrapper" id="threeContainer">
-        <span class="overlay-badge" id="modeTag">HD Pronto</span>
-        <video id="liveVideo" playsinline loop class="hd-video-player"></video>
+        <span class="overlay-badge" id="modeTag">Vídeo IA Pronto</span>
+        <video id="liveVideo" playsinline loop class="hidden-media"></video>
         <canvas id="canvas" width="1280" height="720"></canvas>
       </div>
 
       <div class="toolbar">
         <button type="button" class="btn-sec" id="pauseBtn">⏸ Pausar / Retomar</button>
         <button type="button" class="btn-sec" id="stopBtn">⏹ Parar</button>
-        <button type="button" class="btn-exp" id="exportBtn">⬇ Baixar Vídeo (.webm)</button>
+        <button type="button" class="btn-exp" id="exportBtn">⬇ Baixar</button>
       </div>
 
-      <div class="status-bar" id="statusBar">Pronto para carregar um vídeo limpo em HD.</div>
+      <div class="status-bar" id="statusBar">Pronto. Escreva um texto ou escolha um vídeo e clique em Criar Vídeo.</div>
     </section>
   </main>
 
