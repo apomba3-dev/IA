@@ -21,11 +21,11 @@ overlay.onclick = () => toggleMenu(false);
 const infoMap = {
   creator: {
     title: 'Criador: Artur Jambapomba',
-    html: '<p><strong>Artur Jambapomba</strong> criou o Artur IA Studio para gerar cenários, objetos 3D, voz e música automaticamente a partir de qualquer texto sobre o mundo, histórias ou o universo.</p>'
+    html: '<p><strong>Artur Jambapomba</strong> criou o Artur IA Studio para gerar cenários, objetos 3D, personagens, voz e música automaticamente a partir de qualquer texto.</p>'
   },
   smart: {
-    title: 'Gerador Universal de Cenários 3D',
-    html: '<p>Escreva sobre o universo, planetas, natureza, cidades, história, emoções ou o dia a dia: o estúdio analisa o contexto de cada parte e monta o cenário e os objetos 3D correspondentes.</p>'
+    title: 'Gerador Universal 3D & Cenas de Diálogo',
+    html: '<p>Escreva qualquer história, piada, cenário do mundo ou do universo: o estúdio adapta o cenário 3D, a duração para textos grandes e a animação das personagens.</p>'
   },
   controls: {
     title: 'Controlo de BPM & Volumes',
@@ -78,11 +78,12 @@ let analyser;
 let freqData;
 let recDest;
 let seqInterval = null;
+let speechTimer = null;
 
 let mode = 'video';
 let style = 'melodic';
 let themeName = 'UNIVERSO & MUNDO 3D';
-let scenes = ['O universo expande-se em silêncio enquanto planetas orbitam estrelas distantes e a vida floresce na Terra.'];
+let scenes = ['Eu tenho a minha, a que o povo cuida e a que os outros inventam.'];
 let sceneWorlds = [];
 let dur = 25;
 let elapsed = 0;
@@ -90,6 +91,35 @@ let playing = false;
 let isSpeakingNow = false;
 let lastTime = null;
 let raf = null;
+
+// Pré-carregar vozes disponíveis no navegador/dispositivo
+let cachedVoices = [];
+function loadVoices() {
+  if ('speechSynthesis' in window) {
+    cachedVoices = window.speechSynthesis.getVoices() || [];
+  }
+}
+loadVoices();
+if ('speechSynthesis' in window && typeof window.speechSynthesis.onvoiceschanged !== 'undefined') {
+  window.speechSynthesis.onvoiceschanged = loadVoices;
+}
+
+function pickBestVoice(preferFemale) {
+  loadVoices();
+  if (!cachedVoices.length) return null;
+
+  const ptVoices = cachedVoices.filter((v) => /pt/i.test(v.lang));
+  const pool = ptVoices.length ? ptVoices : cachedVoices;
+
+  if (preferFemale) {
+    const female = pool.find((v) => /female|maria|fernanda|camila|luciana|ines|inês|sofia|vitória|vitoria/i.test(v.name));
+    if (female) return female;
+  } else {
+    const male = pool.find((v) => /male|antónio|antonio|ricardo|felipe|daniel|jorge|bruno/i.test(v.name));
+    if (male) return male;
+  }
+  return pool[0];
+}
 
 const avatarProfiles = {
   youngMan: {
@@ -103,7 +133,8 @@ const avatarProfiles = {
     accent: '#38bdf8',
     glasses: false,
     beard: false,
-    pitch: 1.0
+    pitch: 1.0,
+    femaleVoice: false
   },
   womanExec: {
     name: 'Apresentadora',
@@ -116,7 +147,8 @@ const avatarProfiles = {
     accent: '#f472b6',
     glasses: false,
     beard: false,
-    pitch: 1.24
+    pitch: 1.2,
+    femaleVoice: true
   },
   classicMan: {
     name: 'Narrador Sénior',
@@ -129,7 +161,8 @@ const avatarProfiles = {
     accent: '#10b981',
     glasses: true,
     beard: true,
-    pitch: 0.88
+    pitch: 0.9,
+    femaleVoice: false
   },
   cyberAi: {
     name: 'Assistente IA',
@@ -142,14 +175,25 @@ const avatarProfiles = {
     accent: '#00e5ff',
     glasses: true,
     beard: false,
-    pitch: 1.12
+    pitch: 1.1,
+    femaleVoice: true
   }
 };
 
 const profileKeys = ['youngMan', 'womanExec', 'classicMan', 'cyberAi'];
 
-// Paletas e mundos construídos a partir de qualquer assunto/emoção do texto
 const worldPresets = {
+  comedyGarage: {
+    label: 'DUPLA CÓMICA & OFICINA 3D',
+    skyTop: '#1e293b',
+    skyBottom: '#334155',
+    groundTop: '#27272a',
+    groundBottom: '#09090b',
+    style: 'upbeat',
+    profile: 'youngMan',
+    duoComedy: true,
+    hasGarageCar: true
+  },
   cosmos: {
     label: 'COSMOS & UNIVERSO 3D',
     skyTop: '#02020a',
@@ -160,8 +204,7 @@ const worldPresets = {
     profile: 'cyberAi',
     hasStars: true,
     hasPlanet: true,
-    hasRings: true,
-    hasSun: false
+    hasRings: true
   },
   ocean: {
     label: 'MAR & OCEANOS 3D',
@@ -256,6 +299,9 @@ const worldPresets = {
 function analyzeWorldForChunk(chunk) {
   const t = chunk.toLowerCase();
 
+  if (/piada|engraçad|engracad|ris|rir|bebé|bebe|criança|crianca|oficina|mecânico|mecanico|ferramenta|chave|pano|inventam|povo cuida/.test(t)) {
+    return worldPresets.comedyGarage;
+  }
   if (/universo|cosmos|espaço|espaco|planeta|galáxia|galaxia|estrela|órbita|orbita|satélite|satelite|buraco negro|foguete|astronauta|sistema solar|marte|júpiter|jupiter|saturno|nebulosa/.test(t)) {
     return worldPresets.cosmos;
   }
@@ -284,7 +330,6 @@ function analyzeWorldForChunk(chunk) {
     return worldPresets.celebration;
   }
 
-  // Se não bater em palavra específica, gera uma variação determinística baseada no texto
   const hash = t.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
   const keys = Object.keys(worldPresets);
   return worldPresets[keys[hash % keys.length]];
@@ -388,7 +433,7 @@ function getMusicGainValue() {
 }
 
 function getVoiceVolumeValue() {
-  return (parseInt(voiceVolRange.value, 10) || 0) / 100;
+  return Math.max(0, Math.min(1, (parseInt(voiceVolRange.value, 10) || 0) / 100));
 }
 
 function syncBadgeText() {
@@ -555,11 +600,24 @@ function getProfileForScene(sceneIndex) {
 }
 
 function speakScenes(sceneList) {
-  if (!document.getElementById('voiceEnabled').checked || !('speechSynthesis' in window)) {
+  if (speechTimer) {
+    clearTimeout(speechTimer);
+    speechTimer = null;
+  }
+  if (!document.getElementById('voiceEnabled').checked) {
     isSpeakingNow = false;
     return;
   }
-  window.speechSynthesis.cancel();
+  if (!('speechSynthesis' in window)) {
+    isSpeakingNow = true;
+    document.getElementById('statusBar').innerText = 'Este navegador não suporta voz nativa, mas a animação está ativa.';
+    return;
+  }
+
+  try {
+    window.speechSynthesis.cancel();
+  } catch (_) {}
+
   let idx = 0;
 
   const speakNext = () => {
@@ -567,30 +625,60 @@ function speakScenes(sceneList) {
       isSpeakingNow = false;
       return;
     }
-    const profile = getProfileForScene(idx);
-    const utter = new SpeechSynthesisUtterance(sceneList[idx]);
-    utter.lang = 'pt-PT';
-    utter.volume = getVoiceVolumeValue();
-    utter.pitch = profile.pitch;
-    utter.rate = 1.02;
 
-    utter.onstart = () => {
-      isSpeakingNow = true;
-    };
-    utter.onend = () => {
+    const textToSpeak = sceneList[idx];
+    const profile = getProfileForScene(idx);
+    const utter = new SpeechSynthesisUtterance(textToSpeak);
+    const chosenVoice = pickBestVoice(profile.femaleVoice);
+
+    if (chosenVoice) {
+      utter.voice = chosenVoice;
+      utter.lang = chosenVoice.lang || 'pt-PT';
+    } else {
+      utter.lang = 'pt-PT';
+    }
+
+    utter.volume = Math.max(0.1, getVoiceVolumeValue());
+    utter.pitch = profile.pitch;
+    utter.rate = 1.0;
+
+    let finished = false;
+    const advance = () => {
+      if (finished) return;
+      finished = true;
       isSpeakingNow = false;
       idx++;
       if (playing && idx < sceneList.length) {
-        setTimeout(speakNext, 160);
+        speechTimer = setTimeout(speakNext, 180);
       }
     };
-    utter.onerror = () => {
-      isSpeakingNow = false;
+
+    utter.onstart = () => {
+      isSpeakingNow = true;
+      document.getElementById('statusBar').innerText = `🗣️ A falar: "${textToSpeak.slice(0, 65)}${textToSpeak.length > 65 ? '...' : ''}"`;
     };
-    window.speechSynthesis.speak(utter);
+    utter.onend = advance;
+    utter.onerror = advance;
+
+    try {
+      isSpeakingNow = true;
+      window.speechSynthesis.speak(utter);
+      // Em alguns aparelhos Android o resume ajuda a desbloquear a fila de voz
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
+      // Segurança caso o navegador não dispare onend em frases longas
+      const safetyMs = Math.max(3000, textToSpeak.length * 95);
+      speechTimer = setTimeout(() => {
+        if (playing && !finished) advance();
+      }, safetyMs);
+    } catch (_) {
+      advance();
+    }
   };
 
-  speakNext();
+  // Pequeno intervalo após cancel() para evitar bloqueio no Android/Chrome
+  speechTimer = setTimeout(speakNext, 90);
 }
 
 const canvas = document.getElementById('canvas');
@@ -619,7 +707,66 @@ function draw3DBox(x, y, w, h, d, frontColor, topColor, sideColor) {
   ctx.fillRect(x, y, w, h);
 }
 
-function drawUniversal3DWorld(sec, w, energy) {
+function drawComedyDuoCharacter(sec, x, y, skin, capColor, shirtColor, isRight, speaking, propType) {
+  const laughPulse = speaking ? Math.abs(Math.sin(sec * 16)) * 5 : Math.sin(sec * 3) * 2;
+  const tilt = speaking ? Math.sin(sec * 6) * (isRight ? -0.06 : 0.06) : 0;
+
+  ctx.save();
+  ctx.translate(x, y + laughPulse);
+
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+  ctx.beginPath();
+  ctx.ellipse(0, 155, 85, 20, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  draw3DBox(-55, 58, 110, 92, 34, shirtColor, '#64748b', '#1e293b');
+
+  const propBob = Math.sin(sec * 10) * 6;
+  if (propType === 'cloth') {
+    draw3DBox(isRight ? -85 : 58, 72 + propBob, 34, 42, 14, '#e2e8f0', '#f8fafc', '#94a3b8');
+  } else {
+    draw3DBox(isRight ? -78 : 62, 62 + propBob, 12, 48, 12, '#cbd5e1', '#f1f5f9', '#475569');
+  }
+
+  ctx.save();
+  ctx.translate(0, -16);
+  ctx.rotate(tilt);
+
+  ctx.fillStyle = skin;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 68, 76, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = capColor;
+  ctx.beginPath();
+  ctx.ellipse(0, -48, 70, 34, 0, Math.PI, Math.PI * 2);
+  ctx.fill();
+  ctx.fillRect(isRight ? -76 : 12, -52, 64, 12);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(-24, -6, 11, 0, Math.PI * 2);
+  ctx.arc(24, -6, 11, 0, Math.PI * 2);
+  ctx.fill();
+
+  const lookOffset = isRight ? -3 : 3;
+  ctx.fillStyle = '#090d16';
+  ctx.beginPath();
+  ctx.arc(-24 + lookOffset, -6, 5, 0, Math.PI * 2);
+  ctx.arc(24 + lookOffset, -6, 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  const openH = speaking ? 6 + Math.abs(Math.sin(sec * 20)) * 12 : 7;
+  ctx.fillStyle = '#7f1d1d';
+  ctx.beginPath();
+  ctx.ellipse(0, 30, 22, openH, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+  ctx.restore();
+}
+
+function drawUniversal3DWorld(sec, w, energy, profile) {
   const horizonY = canvas.height * 0.56;
 
   const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
@@ -633,6 +780,12 @@ function drawUniversal3DWorld(sec, w, energy) {
   groundGrad.addColorStop(1, w.groundBottom);
   ctx.fillStyle = groundGrad;
   ctx.fillRect(0, horizonY, canvas.width, canvas.height - horizonY);
+
+  if (w.hasGarageCar) {
+    draw3DBox(420, 230, 440, 145, 95, '#334155', '#64748b', '#0f172a');
+    draw3DBox(455, 165, 370, 68, 70, '#1e293b', '#475569', '#090d16');
+    draw3DBox(450, 110, 380, 18, 85, '#475569', '#94a3b8', '#1e293b');
+  }
 
   if (w.hasStars) {
     for (let i = 0; i < 65; i++) {
@@ -650,13 +803,8 @@ function drawUniversal3DWorld(sec, w, energy) {
     const orbX = 980;
     const orbY = 145;
     const orbGrad = ctx.createRadialGradient(orbX, orbY, 12, orbX, orbY, 95);
-    if (w.hasMoon) {
-      orbGrad.addColorStop(0, '#f8fafc');
-      orbGrad.addColorStop(1, 'rgba(148, 163, 184, 0)');
-    } else {
-      orbGrad.addColorStop(0, '#fef08a');
-      orbGrad.addColorStop(1, 'rgba(251, 191, 36, 0)');
-    }
+    orbGrad.addColorStop(0, w.hasMoon ? '#f8fafc' : '#fef08a');
+    orbGrad.addColorStop(1, 'rgba(251, 191, 36, 0)');
     ctx.fillStyle = orbGrad;
     ctx.beginPath();
     ctx.arc(orbX, orbY, 95, 0, Math.PI * 2);
@@ -787,7 +935,6 @@ function drawUniversal3DWorld(sec, w, energy) {
     }
   }
 
-  // Perspetiva de chão em 3D
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
   ctx.lineWidth = 1.5;
   const vx = canvas.width / 2;
@@ -797,9 +944,18 @@ function drawUniversal3DWorld(sec, w, energy) {
     ctx.lineTo(vx + i * 185, canvas.height);
     ctx.stroke();
   }
+
+  if (w.duoComedy) {
+    const leftSpeaking = isSpeakingNow && Math.floor(sec * 2) % 2 === 0;
+    const rightSpeaking = isSpeakingNow && !leftSpeaking;
+    drawComedyDuoCharacter(sec, 480, 470, '#8d5524', '#78350f', '#1e3a8a', false, leftSpeaking, 'cloth');
+    drawComedyDuoCharacter(sec, 800, 470, '#e0ac69', '#0f172a', '#1d4ed8', true, rightSpeaking, 'tool');
+  } else {
+    drawSingle3DCharacter(sec, canvas.width / 2, 465, 1.05, profile, isSpeakingNow);
+  }
 }
 
-function drawCharacter3D(sec, x, y, scale, profile, speaking) {
+function drawSingle3DCharacter(sec, x, y, scale, profile, speaking) {
   const breathY = Math.sin(sec * 2.5) * 4;
   const headTilt = speaking ? Math.sin(sec * 5.2) * 0.045 : Math.sin(sec * 1.4) * 0.015;
   const bounce = speaking ? Math.abs(Math.sin(sec * 15)) * 4 : 0;
@@ -937,8 +1093,7 @@ function draw(sec) {
       energy = (freqData[1] || 0) / 255;
     }
 
-    drawUniversal3DWorld(sec, w, energy);
-    drawCharacter3D(sec, canvas.width / 2, 465, 1.05, profile, isSpeakingNow);
+    drawUniversal3DWorld(sec, w, energy, profile);
 
     document.getElementById('modeTag').innerText = mode === 'music'
       ? `🎵 ${w.label}`
@@ -978,7 +1133,7 @@ function tick(ts) {
 
 function autoCreate(selectedMode) {
   const raw = document.getElementById('textInput').value.trim()
-    || 'O universo brilha com planetas e estrelas, enquanto na Terra o mar, as montanhas e as cidades contam histórias.';
+    || 'Eu tenho a minha, a que o povo cuida e a que os outros inventam.';
   const selectedStyle = document.getElementById('styleSelect').value;
   const selectedDur = document.getElementById('durationSelect').value;
 
@@ -1020,9 +1175,15 @@ function autoCreate(selectedMode) {
 function stopNow(reset) {
   playing = false;
   isSpeakingNow = false;
+  if (speechTimer) {
+    clearTimeout(speechTimer);
+    speechTimer = null;
+  }
   stopMelody();
   hv.pause();
-  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  if ('speechSynthesis' in window) {
+    try { window.speechSynthesis.cancel(); } catch (_) {}
+  }
   if (raf) cancelAnimationFrame(raf);
   if (reset) {
     elapsed = 0;
