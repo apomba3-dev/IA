@@ -29,13 +29,13 @@
 
       <div class="creator-card">
         <h3>Artur Jambapomba</h3>
-        <p>Criador do Programa.<br>Estúdio de vídeo e música com renderização 3D real e controlo de áudio.</p>
+        <p>Criador do Programa.<br>Estúdio de vídeo e música com motor 3D real (Three.js), voz e controlo de BPM.</p>
       </div>
 
       <ul class="menu-list">
         <li><button type="button" onclick="openInfo('creator')">👤 Criador: Artur Jambapomba</button></li>
-        <li><button type="button" onclick="openInfo('three')">🧊 Motor 3D Real (Three.js)</button></li>
-        <li><button type="button" onclick="openInfo('voice')">🗣️ Diagnóstico de Voz no Dispositivo</button></li>
+        <li><button type="button" onclick="openInfo('three')">🧊 Motor 3D Real (scenes3d.js)</button></li>
+        <li><button type="button" onclick="openInfo('voice')">🗣️ Voz & Som do Texto</button></li>
       </ul>
     </div>
 
@@ -49,7 +49,7 @@
         <span id="styleBadge" class="badge-inline">UNIVERSO 3D • 105 BPM</span>
       </div>
 
-      <textarea id="textInput" placeholder="Escreva aqui o texto para narrar e gerar a cena 3D..."></textarea>
+      <textarea id="textInput" placeholder="Escreva aqui o texto sobre o mundo, histórias, mar, cidade ou universo..."></textarea>
 
       <div class="options-row">
         <select id="styleSelect">
@@ -155,6 +155,7 @@
   <video id="hv" playsinline loop muted class="hidden-media"></video>
   <audio id="ha" loop class="hidden-media"></audio>
 
+  <script src="scenes3d.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
