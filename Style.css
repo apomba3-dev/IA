@@ -27,7 +27,6 @@ body {
   overflow-x: hidden;
 }
 
-/* Cabeçalho */
 header {
   background: rgba(19, 27, 46, 0.95);
   border-bottom: 1px solid var(--border);
@@ -79,7 +78,6 @@ header {
   color: var(--accent);
 }
 
-/* Menu lateral */
 .drawer-overlay {
   position: fixed;
   inset: 0;
@@ -187,7 +185,6 @@ header {
   padding-top: 12px;
 }
 
-/* Conteúdo principal */
 main {
   flex: 1;
   padding: 15px;
@@ -259,7 +256,7 @@ select:focus {
 
 select {
   flex: 1;
-  min-width: 135px;
+  min-width: 145px;
   background: var(--bg-input);
   border: 1px solid var(--border);
   color: var(--text-main);
@@ -354,7 +351,6 @@ select {
   transform: scale(0.98);
 }
 
-/* Monitor */
 .preview-wrapper {
   position: relative;
   width: 100%;
@@ -426,7 +422,6 @@ canvas {
   line-height: 1.4;
 }
 
-/* Modal */
 .modal {
   position: fixed;
   inset: 0;
