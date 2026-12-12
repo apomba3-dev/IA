@@ -21,15 +21,15 @@ overlay.onclick = () => toggleMenu(false);
 const infoMap = {
   creator: {
     title: 'Criador: Artur Jambapomba',
-    html: '<p><strong>Artur Jambapomba</strong> desenvolveu o Artur IA Studio para criação automática de vídeos e músicas a partir de texto, com ritmos, melodia e narração por voz.</p>'
+    html: '<p><strong>Artur Jambapomba</strong> desenvolveu o Artur IA Studio para criação automática de vídeos e músicas a partir de texto, com BPM, ritmos, melodia e narração por voz.</p>'
   },
   others: {
     title: 'Outros Projetos',
     html: '<ul><li><strong>Estúdio de Texto para Vídeo e Música</strong></li><li><strong>Montagem Sequencial de Vídeos Longos</strong></li><li><strong>Ferramentas Offline & Mobilidade</strong></li></ul>'
   },
-  offline: {
-    title: 'Modo Offline & PWA',
-    html: '<p>Com <code>manifest.json</code> e <code>sw.js</code>, os ficheiros essenciais ficam em cache no navegador para abrir mesmo sem ligação à internet após o primeiro carregamento.</p>'
+  controls: {
+    title: 'Controlo de BPM & Volumes',
+    html: '<p>Ajuste o <strong>BPM</strong> (60–160) para controlar a velocidade da batida/melodia e ajuste separadamente o <strong>Volume da Melodia</strong> e o <strong>Volume da Voz</strong>.</p>'
   }
 };
 
@@ -64,7 +64,14 @@ document.getElementById('audPick').onchange = (e) => {
   ha.load();
 };
 
-// Motor musical expandido (estilos, escalas e padrões de ritmo)
+// Elementos de BPM e Volumes
+const bpmRange = document.getElementById('bpmRange');
+const bpmValue = document.getElementById('bpmValue');
+const musicVolRange = document.getElementById('musicVolRange');
+const musicVolValue = document.getElementById('musicVolValue');
+const voiceVolRange = document.getElementById('voiceVolRange');
+const voiceVolValue = document.getElementById('voiceVolValue');
+
 let audioCtx;
 let masterGain;
 let analyser;
@@ -84,7 +91,7 @@ let raf = null;
 const styleConfigs = {
   melodic: {
     label: 'MELÓDICO',
-    stepMs: 310,
+    defaultBpm: 105,
     wave: 'triangle',
     notes: [261.63, 293.66, 329.63, 392.00, 440.00, 523.25],
     kickSteps: [0, 4],
@@ -95,7 +102,7 @@ const styleConfigs = {
   },
   afro: {
     label: 'AFRO-RITMO',
-    stepMs: 225,
+    defaultBpm: 122,
     wave: 'triangle',
     notes: [220.00, 261.63, 293.66, 329.63, 392.00, 440.00],
     kickSteps: [0, 3, 4],
@@ -106,7 +113,7 @@ const styleConfigs = {
   },
   upbeat: {
     label: 'ANIMADO',
-    stepMs: 210,
+    defaultBpm: 128,
     wave: 'sawtooth',
     notes: [261.63, 329.63, 392.00, 493.88, 523.25, 659.25],
     kickSteps: [0, 2, 4, 6],
@@ -117,7 +124,7 @@ const styleConfigs = {
   },
   electronic: {
     label: 'ELETRÓNICO',
-    stepMs: 195,
+    defaultBpm: 132,
     wave: 'sawtooth',
     notes: [246.94, 293.66, 369.99, 440.00, 493.88, 587.33],
     kickSteps: [0, 2, 4, 6],
@@ -128,7 +135,7 @@ const styleConfigs = {
   },
   chill: {
     label: 'CALMO / LOUNGE',
-    stepMs: 420,
+    defaultBpm: 82,
     wave: 'sine',
     notes: [220.00, 261.63, 293.66, 329.63, 392.00, 440.00],
     kickSteps: [0],
@@ -139,7 +146,7 @@ const styleConfigs = {
   },
   dramatic: {
     label: 'ÉPICO / DRAMA',
-    stepMs: 280,
+    defaultBpm: 96,
     wave: 'sawtooth',
     notes: [196.00, 233.08, 293.66, 349.23, 392.00, 466.16],
     kickSteps: [0, 3, 6],
@@ -148,6 +155,42 @@ const styleConfigs = {
     bgStart: '#09090b',
     bgEnd: '#3b0764'
   }
+};
+
+function getMusicGainValue() {
+  return (parseInt(musicVolRange.value, 10) || 0) / 100 * 0.55;
+}
+
+function getVoiceVolumeValue() {
+  return (parseInt(voiceVolRange.value, 10) || 0) / 100;
+}
+
+function syncBadgeText() {
+  const cfg = styleConfigs[style] || styleConfigs.melodic;
+  document.getElementById('styleBadge').innerText = `Estilo: ${cfg.label} • ${bpmRange.value} BPM`;
+}
+
+bpmRange.oninput = () => {
+  bpmValue.innerText = `${bpmRange.value} BPM`;
+  syncBadgeText();
+  if (playing && !ha.src) {
+    startMelody(document.getElementById('textInput').value.trim() || 'Artur Jambapomba');
+  }
+};
+
+musicVolRange.oninput = () => {
+  musicVolValue.innerText = `${musicVolRange.value}%`;
+  const val = getMusicGainValue();
+  if (masterGain && audioCtx) {
+    masterGain.gain.setTargetAtTime(val, audioCtx.currentTime, 0.03);
+  }
+  if (ha.src) {
+    ha.volume = Math.min(1, parseInt(musicVolRange.value, 10) / 100);
+  }
+};
+
+voiceVolRange.oninput = () => {
+  voiceVolValue.innerText = `${voiceVolRange.value}%`;
 };
 
 function detectStyle(txt, sel) {
@@ -165,7 +208,7 @@ function setupAudio() {
   if (!audioCtx) {
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     masterGain = audioCtx.createGain();
-    masterGain.gain.value = 0.35;
+    masterGain.gain.value = getMusicGainValue();
     analyser = audioCtx.createAnalyser();
     analyser.fftSize = 64;
     freqData = new Uint8Array(analyser.frequencyBinCount);
@@ -173,6 +216,8 @@ function setupAudio() {
     masterGain.connect(analyser);
     analyser.connect(audioCtx.destination);
     analyser.connect(recDest);
+  } else {
+    masterGain.gain.value = getMusicGainValue();
   }
   if (audioCtx.state === 'suspended') {
     audioCtx.resume();
@@ -245,11 +290,15 @@ function hihat() {
 function startMelody(txt) {
   stopMelody();
   if (ha.src) {
+    ha.volume = Math.min(1, parseInt(musicVolRange.value, 10) / 100);
     ha.play().catch(() => {});
     return;
   }
 
   const cfg = styleConfigs[style] || styleConfigs.melodic;
+  const bpm = Math.max(60, Math.min(160, parseInt(bpmRange.value, 10) || 110));
+  // Cada passo corresponde a meio tempo (colcheia)
+  const stepMs = Math.round(60000 / bpm / 2);
   const base = txt || 'Artur Jambapomba';
   let step = 0;
 
@@ -258,16 +307,16 @@ function startMelody(txt) {
     const barStep = step % 8;
     const freq = cfg.notes[(base.charCodeAt(step % base.length) + step) % cfg.notes.length];
 
-    tone(freq, (cfg.stepMs / 1000) * 0.9, cfg.wave, 0.15);
+    tone(freq, (stepMs / 1000) * 0.9, cfg.wave, 0.15);
     if (step % 4 === 0) {
-      tone(freq * 0.5, (cfg.stepMs / 1000) * 3.5, 'sine', 0.2);
+      tone(freq * 0.5, (stepMs / 1000) * 3.5, 'sine', 0.2);
     }
     if (cfg.kickSteps.includes(barStep)) kick();
     if (cfg.snareSteps.includes(barStep)) snare();
     if (cfg.hatSteps.includes(barStep)) hihat();
 
     step++;
-  }, cfg.stepMs);
+  }, stepMs);
 }
 
 function stopMelody() {
@@ -283,6 +332,7 @@ function speakText(txt) {
   window.speechSynthesis.cancel();
   const utter = new SpeechSynthesisUtterance(txt);
   utter.lang = 'pt-PT';
+  utter.volume = getVoiceVolumeValue();
   utter.rate = (style === 'upbeat' || style === 'afro' || style === 'electronic') ? 1.08 : (style === 'chill' ? 0.9 : 1.0);
   window.speechSynthesis.speak(utter);
 }
@@ -319,7 +369,6 @@ function draw(sec) {
     energy = (freqData[1] || 0) / 255;
   }
 
-  // Partículas flutuantes animadas
   orbs.forEach((orb, i) => {
     const oy = ((orb.y + Math.sin(sec * orb.vel + i) * 42) % (canvas.height - 80)) + 40;
     const ox = ((orb.x + Math.cos(sec * orb.vel * 0.7 + i) * 35) % (canvas.width - 80)) + 40;
@@ -329,15 +378,14 @@ function draw(sec) {
     ctx.fill();
   });
 
-  // Anel central pulsante ao ritmo
-  const ringRadius = 110 + Math.sin(sec * 6) * 14 + energy * 45;
+  const bpmFactor = (parseInt(bpmRange.value, 10) || 110) / 18;
+  const ringRadius = 110 + Math.sin(sec * bpmFactor) * 14 + energy * 45;
   ctx.beginPath();
   ctx.arc(canvas.width / 2, canvas.height / 2 - 20, ringRadius, 0, Math.PI * 2);
   ctx.strokeStyle = mode === 'music' ? 'rgba(251, 191, 36, 0.55)' : 'rgba(0, 229, 255, 0.45)';
   ctx.lineWidth = 5;
   ctx.stroke();
 
-  // Equalizador na base
   if (analyser && playing) {
     const bars = 36;
     const barWidth = (canvas.width - 140) / bars;
@@ -351,7 +399,6 @@ function draw(sec) {
     }
   }
 
-  // Cena de texto com leve flutuação
   const sceneSpan = Math.max(2.5, dur / scenes.length);
   const idx = Math.floor(sec / sceneSpan) % scenes.length;
   const line = mode === 'music' ? `🎵 ${scenes[0]}` : `🎬 ${scenes[idx]}`;
@@ -383,14 +430,20 @@ function tick(ts) {
 
 function autoCreate(selectedMode) {
   const raw = document.getElementById('textInput').value.trim() || 'Criação automática por Artur Jambapomba';
+  const selectedStyle = document.getElementById('styleSelect').value;
   mode = selectedMode;
-  style = detectStyle(raw, document.getElementById('styleSelect').value);
+  style = detectStyle(raw, selectedStyle);
   dur = parseInt(document.getElementById('durationSelect').value, 10) || 30;
   const parts = raw.split(/[\n.!?]+/).map((s) => s.trim()).filter(Boolean);
   scenes = parts.length ? parts : [raw];
 
   const cfg = styleConfigs[style] || styleConfigs.melodic;
-  document.getElementById('styleBadge').innerText = `Estilo: ${cfg.label}`;
+  if (selectedStyle === 'auto') {
+    bpmRange.value = cfg.defaultBpm;
+    bpmValue.innerText = `${cfg.defaultBpm} BPM`;
+  }
+  syncBadgeText();
+
   document.getElementById('modeTag').innerText = mode === 'music' ? '🎵 Música IA Ativa' : '🎬 Vídeo IA Ativo';
   document.getElementById('monitorTitle').innerText = mode === 'music' ? 'Monitor de Música IA' : 'Monitor de Vídeo IA';
 
@@ -406,8 +459,8 @@ function autoCreate(selectedMode) {
   raf = requestAnimationFrame(tick);
 
   document.getElementById('statusBar').innerText = mode === 'music'
-    ? `Música criada (${cfg.label}) com melodia, ritmos e voz!`
-    : `Vídeo criado (${cfg.label}) com animações, melodia, ritmos e voz!`;
+    ? `Música criada (${cfg.label} • ${bpmRange.value} BPM) com melodia, ritmos e voz!`
+    : `Vídeo criado (${cfg.label} • ${bpmRange.value} BPM) com animações, melodia, ritmos e voz!`;
 }
 
 function stopNow(reset) {
