@@ -228,7 +228,7 @@ main {
 
 textarea {
   width: 100%;
-  min-height: 104px;
+  min-height: 100px;
   background: var(--bg-input);
   border: 1px solid var(--border);
   color: var(--text-main);
@@ -281,7 +281,6 @@ select {
   accent-color: var(--accent);
 }
 
-/* Controlos de BPM e Volumes */
 .sliders-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
